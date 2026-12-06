@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, DEFAULT_MODELS, PROVIDER_LABELS, ask, loadChoice, loadKey, readSharedRequest } from "../../lib/ask/client";
+import { ApiError, ask, readSharedRequest } from "../../lib/ask/client";
 import { COUNTRY_INFO, COUNTRY_SLUGS, type CountrySlug } from "../../lib/ask/labels";
 import type { AskRequest, Category, ClarifyResponse, ReportCard, Slots } from "../../lib/ask/report-types";
-import KeyPanel, { type KeyState } from "./KeyPanel";
 import ReportView from "./ReportView";
 
 // Event is hidden from the page for now (the backend still supports it).
@@ -57,9 +56,6 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 export default function AskClient() {
   const [country, setCountry] = useState<CountrySlug>("india");
   const [mode, setMode] = useState<Mode>("snapshot");
-  const [keyState, setKeyState] = useState<KeyState>({ key: "", store: null, provider: "anthropic", model: DEFAULT_MODELS.anthropic });
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<string[]>([]);
   const [secs, setSecs] = useState(0);
@@ -81,33 +77,19 @@ export default function AskClient() {
   const [period, setPeriod] = useState("monsoon2024");
   const [rankBy, setRankBy] = useState<"value" | "worsening">("value");
 
-  // Restore the key, model choice and any shared request once, after mount (storage is client-only).
+  // Restore any shared request once, after mount.
   useEffect(() => {
-    const k = loadKey();
-    const m = loadChoice();
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setKeyState((s) => ({ ...s, key: k.key, store: k.store, ...(m ?? {}) }));
     setShared(readSharedRequest());
   }, []);
 
-  const hasKey = !!keyState.key;
   const info = COUNTRY_INFO[country];
   const hazards = HAZARDS.filter(([id]) => !(country === "nepal" && id === "sea level"));
-
-  const openPanel = (msg?: string) => {
-    setNotice(msg ?? null);
-    setPanelOpen(true);
-    setTimeout(() => document.getElementById("key-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
-  };
 
   const push = (m: Msg) => setThread((t) => [...t, m]);
   const scrollToEnd = () => setTimeout(() => endRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
 
   async function run(req: AskRequest, label: string) {
-    if (!hasKey) {
-      openPanel("Set an API key to get answers.");
-      return;
-    }
     push({ role: "user", text: label });
     setBusy(true);
     setSteps([]);
@@ -115,10 +97,9 @@ export default function AskClient() {
     scrollToEnd();
     const timer = startTimer(setSecs);
     try {
-      const out = await ask({ ...req, model: keyState.model, provider: keyState.provider }, keyState.key, (t) => setSteps((s) => [...s, t]));
+      const out = await ask(req, "", (t) => setSteps((s) => [...s, t]));
       push(out.kind === "report" ? { role: "report", report: out.report } : { role: "clarify", c: out, req });
     } catch (e) {
-      if (e instanceof ApiError && (e.code === "missing_key" || e.code === "invalid_key")) openPanel(e.message);
       push({ role: "error", text: e instanceof ApiError ? e.message : "Something went wrong. Please try again." });
     } finally {
       clearInterval(timer);
@@ -168,23 +149,6 @@ export default function AskClient() {
   return (
     <div className="flex flex-col gap-10">
       <style>{`@media print{header,footer,.no-print{display:none!important}main{padding:0!important}}`}</style>
-
-      {/* API key bar: directly under the site header */}
-      <div className="no-print -mt-4 flex flex-col gap-3 sm:-mt-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-foreground/10 bg-surface px-4 py-2.5 text-sm">
-          <span className="flex items-center gap-2" role="status">
-            <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${hasKey ? "bg-teal-600" : "bg-foreground/30"}`} />
-            {hasKey
-              ? <>API key set · <span className="font-mono text-xs">{PROVIDER_LABELS[keyState.provider]} · {keyState.model}</span></>
-              : "No API key set. Answers need your own key."}
-          </span>
-          <button type="button" onClick={() => (panelOpen ? setPanelOpen(false) : openPanel())} aria-expanded={panelOpen} aria-controls="key-panel"
-            className={`min-h-11 rounded-xl px-4 font-semibold ${hasKey ? "border border-foreground/20 hover:border-accent" : "bg-accent text-white"}`}>
-            {hasKey ? "Change API key" : "Set API key"}
-          </button>
-        </div>
-        {panelOpen && <KeyPanel state={keyState} onChange={setKeyState} onClose={() => setPanelOpen(false)} notice={notice} />}
-      </div>
 
       {shared && (
         <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-accent/40 bg-accent/5 p-4 text-sm" role="status">
@@ -309,7 +273,6 @@ export default function AskClient() {
             {busy ? "Working…" : "Ask"}
           </button>
         </form>
-        {!hasKey && <p className="no-print text-sm text-foreground/60">Answers need an API key. Use &ldquo;Set API key&rdquo; at the top of the page.</p>}
       </section>
 
       {/* Starting points: only before the first question */}
@@ -360,7 +323,6 @@ export default function AskClient() {
               {mode === "compare" ? "Compare" : mode === "rank" ? "Show ranking" : mode === "trend" ? "Show trend" : "Generate report"}
             </button>
           </div>
-          {!hasKey && <p className="text-sm text-foreground/60">Answers need an API key. Use &ldquo;Set API key&rdquo; at the top of the page.</p>}
         </form>
       </section>}
 

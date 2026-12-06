@@ -83,18 +83,29 @@ async function parse<T>(res: Response): Promise<T> {
   return json as T;
 }
 
-/** Streams progress lines to onProgress, then resolves with the answer. */
-export async function ask(request: AskRequest, key: string, onProgress?: (text: string) => void): Promise<AskResponse> {
-  const res = await post("/ask", request, key);
+/** Streams progress lines to onProgress, then resolves with the answer via the server-side /api/ask route. */
+export async function ask(request: AskRequest, _key: string, onProgress?: (text: string) => void): Promise<AskResponse> {
+  let res: Response;
+  try {
+    res = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    });
+  } catch {
+    throw new ApiError("network", "Could not reach the ClimateIQ Agent service. Check your connection and try again.");
+  }
   if (!res.ok || !res.body) return parse<AskResponse>(res);
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = "";
   let result: AskResponse | null = null;
+  const maskProgress = (text: string) =>
+    text.replace(/^(?:[\w.:/-]+|Mammoth-1|GPT-5 nano) (?=is (?:checking|writing|reading)\b)/, "Agent ");
   const handle = (line: string) => {
     if (!line.trim()) return;
     const m = JSON.parse(line) as { progress?: string; result?: AskResponse; error?: { code?: string; message?: string } };
-    if (m.progress) onProgress?.(m.progress);
+    if (m.progress) onProgress?.(maskProgress(m.progress));
     if (m.result) result = m.result;
     if (m.error) throw new ApiError(m.error.code ?? "internal", m.error.message ?? "Something went wrong. Please try again.");
   };
