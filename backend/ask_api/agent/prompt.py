@@ -73,7 +73,7 @@ FINAL ANSWER
 TRIAGE = ToolSpec(
     "triage",
     "Decide first whether this message is a question this website can answer: about climate extremes, the "
-    "climate index, how places, periods or years compare, how the index is built, or past weather disasters (floods, cyclones, heatwaves, droughts) and what the index showed during them. Messages that only name "
+    "climate index, how places, periods or years compare, how the index is built, who built it, or past weather disasters (floods, cyclones, heatwaves, droughts) and what the index showed during them. Messages that only name "
     "places and/or years ARE in scope. Clearly unrelated messages (sport, coding, recipes, general chat) are not.",
     {"type": "object", "additionalProperties": False, "required": ["in_scope", "kinds", "reason"], "properties": {
         "in_scope": {"type": "boolean"},

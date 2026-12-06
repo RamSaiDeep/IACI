@@ -41,6 +41,10 @@
     "limitations": {
       "title": "What the index does not show",
       "text": "Values are monthly averages over each region's area, so very local or short-lived events (a single cloudburst, one hot afternoon) are smoothed out. They are standardized anomalies, not raw measurements. The index describes how unusual conditions were; it does not say what caused them, and it does not forecast."
+    },
+    "team": {
+      "title": "Who built the index",
+      "text": "The Actuaries Climate Index platform was built by a team from SSSIA: [Satya Sai Mudigonda](https://www.linkedin.com/in/satya-sai-mudigonda/), [Eswar Prem](https://www.linkedin.com/in/eswarprem/), [Ram Sai Deep](https://www.linkedin.com/in/ramsaideepv/), and [Tesa Joby](https://www.linkedin.com/in/tesa-joby-02b28b243/)."
     }
   },
 

@@ -25,11 +25,18 @@ export default function RichText({ text, className }: { text: string; className?
   return <div className={`flex flex-col gap-2 ${className ?? ""}`}>{blocks}</div>;
 }
 
-/** **bold** and *italic* inside one line; unmatched asterisks are shown as they are. */
+/** **bold**, *italic*, [label](https://...) and bare https://... links inside one line. */
 function inline(s: string): ReactNode[] {
-  return s.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g).filter(Boolean).map((part, i) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) return <em key={i}>{part.slice(1, -1)}</em>;
+  return s.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s)]+)/g).filter(Boolean).map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{inline(part.slice(2, -2))}</strong>;
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) return <em key={i}>{inline(part.slice(1, -1))}</em>;
+    const md = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if (md) return <a key={i} href={md[2]} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{md[1]}</a>;
+    if (/^https?:\/\/[^\s)]+$/.test(part)) {
+      const clean = part.replace(/[.,;!?]+$/, "");
+      const trail = part.slice(clean.length);
+      return <Fragment key={i}><a href={clean} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{clean}</a>{trail}</Fragment>;
+    }
     return <Fragment key={i}>{part}</Fragment>;
   });
 }

@@ -374,15 +374,15 @@ TOOLS: list[Tool] = [
     # ---------------------------------------------------------------- explaining the index
     Tool(
         "explain_index",
-        "Explains how the index is built, using text from the website's About pages.",
+        "Explains how the index is built and who built it, using text from the website's About pages.",
         "\"What is the index?\", \"How is it calculated?\", \"What does drought measure?\", \"Which datasets?\", \"How is "
-        "Nepal's index different?\" (topic differences).",
-        "{topic, entries: [{title, text}], country, how_others_differ: [...]}. Reword the text; do not add method details.",
+        "Nepal's index different?\" (topic differences), \"Who built this?\" (topic team).",
+        "{topic, entries: [{title, text}], country, how_others_differ: [...]}. Reword the text; do not add method details. For topic team, keep each person's LinkedIn link verbatim.",
         '{"topic": "calculation"}',
         schema(["topic"],
                topic={"type": "string", "enum": list(explain.TOPICS),
                       "description": "overview, why, calculation, grid, baseline, percentiles, bands, applications, "
-                                     "future, limitations; country-specific: components, formula, datasets, levels, status; "
+                                     "future, limitations, team; country-specific: components, formula, datasets, levels, status; "
                                      "one hazard: heat, cold, rainfall, wind, drought, sea_level; or differences."},
                country={"type": "string", "enum": ["india", "uk", "nepal"],
                         "description": "For country-specific topics. Default: the page's country."}),

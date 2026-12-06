@@ -21,7 +21,7 @@ KNOWLEDGE = Path(__file__).resolve().parent.parent / "knowledge" / "index_knowle
 COUNTRY_TOPICS = ("components", "formula", "datasets", "levels", "status")  # answers differ by country
 HAZARD_TOPICS = ("heat", "cold", "rainfall", "wind", "drought", "sea_level")
 TOPICS = ("overview", "why", "calculation", "grid", "baseline", "percentiles", "bands", "applications", "future",
-          "limitations", *COUNTRY_TOPICS, *HAZARD_TOPICS, "differences")
+          "limitations", "team", *COUNTRY_TOPICS, *HAZARD_TOPICS, "differences")
 
 
 @lru_cache(maxsize=1)
