@@ -11,6 +11,7 @@ All three return the same shapes ({"kind": "report", ...} or {"kind": "clarify",
 from __future__ import annotations
 
 import datetime as dt
+import re
 from typing import Callable
 
 import httpx
@@ -19,6 +20,7 @@ from . import config
 from .agent.loop import run_agent
 from .agent.providers import make_model
 from .tools.context import ToolContext
+from .tools.registry import call_tool
 from .categories import CATEGORIES, LABELS
 from .categories.common import Clarify, Ctx, UserError
 from .errors import AskError
@@ -33,6 +35,49 @@ OUT_OF_SCOPE = ("I can look into four kinds of questions about the Actuaries Cli
                 "a snapshot of one place in a year or season, a comparison of two places, a ranking of districts, "
                 "and a trend at one place.")
 EXAMPLES = EXAMPLE_QUESTIONS
+_TEAM_Q = re.compile(
+    r"\b(who\s+(built|created|made|developed|designed)|team\s+(behind|that\s+built|who\s+built)|"
+    r"built\s+by|created\s+by|authors?|creators?|contributors?|developers?)\b",
+    re.I,
+)
+_NON_TEAM_Q = re.compile(
+    r"\b((19|20)\d\d|vs|versus|trend|rank|worst|best|drought|flood|heatwave|rainfall|monsoon|sea\s+level)\b",
+    re.I,
+)
+
+
+def _is_team_question(question: str) -> bool:
+    return bool(_TEAM_Q.search(question)) and not bool(_NON_TEAM_Q.search(question))
+
+
+async def _team_report(country: str, question: str, emit: Callable[[str], None]) -> dict:
+    """Answer who-built-it questions directly from index_knowledge.json['shared']['team']."""
+    emit("Looking up who built the index")
+    async with httpx.AsyncClient() as client:
+        ctx = ToolContext(country, client=client)
+        res = await call_tool(ctx, "explain_index", {"topic": "team"})
+    entry = (res.get("entries") or [{}])[0]
+    body = entry.get("text") or ""
+    info = COUNTRY_INFO[country]
+    emit("Assembling the report")
+    return {"kind": "report", "report": {
+        "feature": "help",
+        "title": entry.get("title") or "Who built the index",
+        "subtitle": f"{info['index_name']} · {info['version']}",
+        "country": country,
+        "request": {"country": country, "question": question, "category": None, "slots": None},
+        "headline": body,
+        "sections": [{"kind": "text", "title": "", "body": body}],
+        "followups": list(EXAMPLE_QUESTIONS[:3]),
+        "notes": [],
+        "method": method(country),
+        "trace": ctx.trace,
+        "grounding": {"status": "verified", "removed": []},
+        "usage": {"provider": "none", "model": "fixed text", "calls": 0,
+                  "inputTokens": 0, "outputTokens": 0, "costUsd": 0},
+        "router": None,
+        "createdAt": dt.datetime.now(dt.timezone.utc).isoformat(),
+    }}
 
 
 def method(country: str) -> dict:
@@ -45,6 +90,8 @@ async def run_ask(body: dict, key: str | None, emit: Callable[[str], None]) -> d
     question = (body.get("question") or "").strip()[:600] or None
     category, slots = body.get("category"), body.get("slots")
     previous = body.get("previous") or None
+    if question and not category and _is_team_question(question):
+        return await _team_report(country, question, emit)
     if config.AGENT_ENABLED and question and not category:
         return await run_agent_request(body, country, question, previous, key, emit)
     ctx = Ctx(country=country, resolved={k.lower(): v for k, v in (body.get("resolved") or {}).items()}, emit=emit)
