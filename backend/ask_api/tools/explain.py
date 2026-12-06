@@ -56,6 +56,8 @@ def explain_index(ctx: ToolContext, topic: str, country: str | None = None) -> d
         return {"topic": topic, "country": COUNTRY_INFO[main]["name"],
                 "entries": [_country_entry(main, topic), *({"title": "Notes", "text": n} for n in k["countries"][main]["notes"])],
                 "how_others_differ": [_country_entry(c, topic) for c in others]}
+    if topic == "overview":
+        return {"topic": topic, "entries": [k["shared"]["overview"], k["shared"]["team"]]}
     return {"topic": topic, "entries": [k["shared"][topic]]}
 
 
