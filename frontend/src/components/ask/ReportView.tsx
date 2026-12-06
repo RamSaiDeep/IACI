@@ -2,12 +2,12 @@
 
 import { colorForValue, formatValue } from "../../lib/indicators";
 import type { Cell, ReportCard, ReportSection } from "../../lib/ask/report-types";
+import AskLineChart from "./AskLineChart";
 import RichText from "./RichText";
 
 // The "How this was worked out" audit trail (tool calls, number check, token use).
 const SHOW_WORKINGS = true;
 
-const SERIES_COLORS =["#f26a21", "#103b7b", "#0d9488", "#b45309"];
 const EYEBROW: Record<string, string> = { snapshot: "Snapshot", compare: "Comparison", rank: "Ranking", trend: "Trend", event: "Event explainer", help: "About the index", answer: "Answer" };
 
 function CellView({ v, isValue }: { v: Cell; isValue: boolean }) {
@@ -42,54 +42,6 @@ function Table({ s }: { s: Extract<ReportSection, { kind: "table" }> }) {
         </tbody>
       </table>
     </div>
-  );
-}
-
-function LineChart({ s }: { s: Extract<ReportSection, { kind: "lines" }> }) {
-  const W = 640, H = 240, L = 44, R = 12, T = 12, B = 32;
-  const pts = s.series.flatMap((x) => x.points).filter((p) => p.y != null) as { x: number; y: number }[];
-  if (!pts.length) return <p className="text-sm text-foreground/60">Not enough data to draw this chart.</p>;
-  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs);
-  const pad = 0.15;
-  const y0 = Math.min(...ys, 0) - pad, y1 = Math.max(...ys, 0) + pad;
-  const X = (x: number) => L + ((x - x0) / Math.max(x1 - x0, 1)) * (W - L - R);
-  const Y = (y: number) => T + (1 - (y - y0) / (y1 - y0)) * (H - T - B);
-  const yTicks = [y0, (y0 + y1) / 2, y1].map((v) => Math.round(v * 10) / 10);
-  const xTicks = [x0, Math.round((x0 + x1) / 2), x1];
-  return (
-    <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${s.title}: ${s.series.map((x) => x.name).join(", ")}`} className="w-full">
-        <line x1={L} x2={W - R} y1={Y(0)} y2={Y(0)} stroke="currentColor" strokeOpacity="0.25" strokeDasharray="4 3" />
-        {yTicks.map((t) => (
-          <text key={t} x={L - 6} y={Y(t) + 4} textAnchor="end" fontSize="10" fill="currentColor" fillOpacity="0.6">{t}</text>
-        ))}
-        {xTicks.map((t) => (
-          <text key={t} x={X(t)} y={H - 10} textAnchor="middle" fontSize="10" fill="currentColor" fillOpacity="0.6">{t}</text>
-        ))}
-        {s.marker != null && s.marker >= x0 && s.marker <= x1 && (
-          <line x1={X(s.marker)} x2={X(s.marker)} y1={T} y2={H - B} stroke="#f26a21" strokeWidth="1.5" strokeDasharray="3 3" />
-        )}
-        {s.series.map((ser, i) => {
-          let d = "";
-          let pen = false;
-          for (const p of ser.points) {
-            if (p.y == null) { pen = false; continue; }
-            d += `${pen ? "L" : "M"}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)} `;
-            pen = true;
-          }
-          return <path key={ser.name} d={d} fill="none" stroke={SERIES_COLORS[i % 4]} strokeWidth="2" />;
-        })}
-      </svg>
-      <figcaption className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-foreground/70">
-        {s.series.map((ser, i) => (
-          <span key={ser.name} className="inline-flex items-center gap-1.5">
-            <span className="h-0.5 w-4" style={{ background: SERIES_COLORS[i % 4] }} />{ser.name}
-          </span>
-        ))}
-        <span>{s.yLabel}</span>
-      </figcaption>
-    </figure>
   );
 }
 
@@ -142,7 +94,7 @@ function Section({ s }: { s: ReportSection }) {
       {s.title && <h3 className="text-sm font-bold uppercase tracking-wide text-foreground/70">{s.title}</h3>}
       {s.kind === "text" && <RichText text={s.body} className="text-[15px] leading-relaxed" />}
       {s.kind === "table" && <Table s={s} />}
-      {s.kind === "lines" && <LineChart s={s} />}
+      {s.kind === "lines" && <AskLineChart s={s} />}
       {s.kind === "bars" && <Bars s={s} />}
       {"note" in s && s.note && <p className="text-xs text-foreground/60">{s.note}</p>}
     </section>
