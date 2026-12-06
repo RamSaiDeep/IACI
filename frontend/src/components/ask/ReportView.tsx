@@ -4,9 +4,8 @@ import { colorForValue, formatValue } from "../../lib/indicators";
 import type { Cell, ReportCard, ReportSection } from "../../lib/ask/report-types";
 import RichText from "./RichText";
 
-// The "How this was worked out" box (tool calls, number check, token use). Hidden for now; the backend still
-// sends the trace with every answer, so setting this to true brings the box back.
-const SHOW_WORKINGS = false;
+// The "How this was worked out" audit trail (tool calls, number check, token use).
+const SHOW_WORKINGS = true;
 
 const SERIES_COLORS =["#f26a21", "#103b7b", "#0d9488", "#b45309"];
 const EYEBROW: Record<string, string> = { snapshot: "Snapshot", compare: "Comparison", rank: "Ranking", trend: "Trend", event: "Event explainer", help: "About the index", answer: "Answer" };
