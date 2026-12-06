@@ -53,9 +53,8 @@ def _is_team_question(question: str) -> bool:
 async def _team_report(country: str, question: str, emit: Callable[[str], None]) -> dict:
     """Answer who-built-it questions directly from index_knowledge.json['shared']['team']."""
     emit("Looking up who built the index")
-    async with httpx.AsyncClient() as client:
-        ctx = ToolContext(country, client=client)
-        res = await call_tool(ctx, "explain_index", {"topic": "team"})
+    ctx = ToolContext(country)
+    res = await call_tool(ctx, "explain_index", {"topic": "team"})
     entry = (res.get("entries") or [{}])[0]
     body = entry.get("text") or ""
     info = COUNTRY_INFO[country]
