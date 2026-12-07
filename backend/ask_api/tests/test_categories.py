@@ -73,6 +73,10 @@ def test_snapshot_season_and_month():
     assert "Monsoon" in s.title
     m = CATEGORIES["snapshot"].run({"place": "Wayanad", "year": 2024, "month": 7}, ctx())
     assert m.facts["overall"]["rank"] == 1
+    secs = CATEGORIES["snapshot"].assemble(m, {"headline": "h", "sections": {}})
+    chart = next(sec for sec in secs if sec["kind"] == "lines")
+    assert chart["cadence"] == "month" and chart["marker"] == 202407
+    assert len(chart["series"][0]["points"]) >= 400 and all(p["x"] >= 100000 for p in chart["series"][0]["points"])
 
 
 def test_snapshot_ambiguous_place_asks():
@@ -100,6 +104,11 @@ def test_compare_two_places():
     assert pl.facts["convergence"]["pattern"] in ("converging", "diverging", "roughly parallel")
     secs = CATEGORIES["compare"].assemble(pl, {"headline": "h", "sections": {}, "followups": []})
     assert secs[1]["columns"][-1] == "Difference"
+    assert secs[2]["kind"] == "lines" and secs[2]["cadence"] == "month"
+    assert all(p["x"] >= 100000 for p in secs[2]["series"][0]["points"])
+    ply = CATEGORIES["compare"].run({"places": ["Chennai", "Hyderabad"], "from_year": 2015, "to_year": 2025, "granularity": "year"}, ctx())
+    secs_y = CATEGORIES["compare"].assemble(ply, {"headline": "h", "sections": {}, "followups": []})
+    assert secs_y[2]["cadence"] == "year" and all(2015 <= p["x"] <= 2025 for p in secs_y[2]["series"][0]["points"])
 
 
 def test_compare_cross_country_marks_missing_sea_level():
@@ -124,6 +133,11 @@ def test_rank_worsening_uses_trend():
 def test_trend_matches_known_result():
     pl = CATEGORIES["trend"].run({"place": "Guntur"}, ctx())
     assert pl.facts["direction"] == "increasing" and pl.facts["slope_per_decade"] == 0.08 and pl.facts["p"] == 0.044
+    secs = CATEGORIES["trend"].assemble(pl, {"headline": "h", "sections": {}, "followups": []})
+    assert secs[2]["kind"] == "lines" and secs[2]["cadence"] == "month" and len(secs[2]["series"][0]["points"]) >= 400
+    ply = CATEGORIES["trend"].run({"place": "Guntur", "granularity": "year"}, ctx())
+    secs_y = CATEGORIES["trend"].assemble(ply, {"headline": "h", "sections": {}, "followups": []})
+    assert secs_y[2]["cadence"] == "year" and all(p["x"] < 10000 for p in secs_y[2]["series"][0]["points"])
 
 
 def test_trend_sea_level_inland_is_an_error():

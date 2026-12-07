@@ -14,6 +14,7 @@ export type ReportSection =
     }
   | {
       kind: "lines"; title: string; xLabel: string; yLabel: string;
+      cadence?: "month" | "year";
       series: { name: string; points: { x: number; y: number | null }[] }[];
       marker?: number; note?: string;
     }

@@ -14,7 +14,20 @@ const NEGATIVE_SWATCH = "rgba(13,148,136,0.85)";
 const W_DEFAULT = 1000;
 const H = 280;
 const LABEL_PX = 11;
-const AVG_WINDOW = 5;
+const AVG_YEARS = 5;
+const AVG_MONTHS = 60;
+const MONTHS_FULL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function ymToLin(ym: number): number {
+  return Math.floor(ym / 100) * 12 + ((ym % 100) - 1);
+}
+
+function linToYm(lin: number): number {
+  return Math.floor(lin / 12) * 100 + (lin % 12) + 1;
+}
 
 function marginsFor(width: number) {
   const narrow = width < 420;
@@ -92,7 +105,10 @@ export default function AskLineChart({ s }: { s: LinesSection }) {
     return [...set].sort((a, b) => a - b);
   }, [s.series]);
 
-  // For single-series bar mode, compute a trailing 5-point moving average (unless a fitted trend line was provided).
+  const isMonthly = s.cadence === "month" || (s.cadence !== "year" && xs.length > 0 && xs[0]! >= 100000);
+  const toLin = useCallback((xv: number) => (isMonthly ? ymToLin(xv) : xv), [isMonthly]);
+
+  // For single-series bar mode, compute a trailing 5-year moving average (60 months when monthly, 5 points when yearly).
   const barSeries = useMemo(() => {
     if (!isBarMode || !s.series[0]) return [];
     const pts = [...s.series[0].points].sort((a, b) => a.x - b.x);
@@ -100,43 +116,53 @@ export default function AskLineChart({ s }: { s: LinesSection }) {
       ? new Map(s.series[1]!.points.map((p) => [p.x, p.y]))
       : null;
 
-    let sum = 0;
-    let count = 0;
-    const queue: (number | null)[] = [];
+    const firstLin = pts.length > 0 ? toLin(pts[0]!.x) : 0;
+    const span = isMonthly ? AVG_MONTHS : AVG_YEARS;
+    const queue: { lin: number; y: number | null }[] = [];
 
     return pts.map((p, i) => {
-      queue.push(p.y);
-      if (p.y != null) { sum += p.y; count += 1; }
-      if (queue.length > AVG_WINDOW) {
-        const old = queue.shift() ?? null;
-        if (old != null) { sum -= old; count -= 1; }
+      const lin = toLin(p.x);
+      queue.push({ lin, y: p.y });
+      const cutoff = lin - span + 1;
+      while (queue.length > 0 && queue[0]!.lin < cutoff) queue.shift();
+      let sum = 0;
+      let count = 0;
+      for (const q of queue) {
+        if (q.y != null) { sum += q.y; count += 1; }
       }
       const lineVal = trendMap ? (trendMap.get(p.x) ?? null) : (count > 0 ? sum / count : null);
       return {
         x: p.x,
         value: p.y,
         line: lineVal,
-        partial: !trendMap && i < AVG_WINDOW - 1,
+        partial: !trendMap && (isMonthly ? lin - firstLin < AVG_MONTHS - 1 : i < AVG_YEARS - 1),
       };
     });
-  }, [isBarMode, isTrendOverlay, s.series]);
+  }, [isBarMode, isTrendOverlay, s.series, isMonthly, toLin]);
 
   const M = useMemo(() => marginsFor(W), [W]);
   const plotW = W - M.left - M.right;
   const plotH = H - M.top - M.bottom;
 
-  const barW = useMemo(() => {
-    if (!isBarMode || xs.length === 0) return 0;
-    return Math.max(2, Math.min(22, (plotW / xs.length) * 0.65));
-  }, [isBarMode, plotW, xs.length]);
-
-  const padX = isBarMode ? barW * 0.65 : 6;
   const xMin = xs[0] ?? 0;
   const xMax = xs[xs.length - 1] ?? 1;
+  const linMin = xs.length > 0 ? toLin(xMin) : 0;
+  const linMax = xs.length > 0 ? toLin(xMax) : 1;
+
+  const barW = useMemo(() => {
+    if (!isBarMode || xs.length === 0) return 0;
+    const slots = isMonthly ? Math.max(1, linMax - linMin + 1) : xs.length;
+    return Math.max(1, Math.min(22, (plotW / slots) * 0.8));
+  }, [isBarMode, isMonthly, linMin, linMax, plotW, xs.length]);
+
+  const padX = isBarMode ? barW * 0.65 : 6;
 
   const xPos = useCallback(
-    (xv: number) => M.left + padX + (xMax === xMin ? (plotW - 2 * padX) / 2 : ((xv - xMin) / (xMax - xMin)) * (plotW - 2 * padX)),
-    [M.left, padX, plotW, xMin, xMax]
+    (xv: number) =>
+      M.left +
+      padX +
+      (linMax === linMin ? (plotW - 2 * padX) / 2 : ((toLin(xv) - linMin) / (linMax - linMin)) * (plotW - 2 * padX)),
+    [M.left, padX, plotW, linMin, linMax, toLin]
   );
 
   const { yMin, yMax, hasData } = useMemo(() => {
@@ -184,12 +210,48 @@ export default function AskLineChart({ s }: { s: LinesSection }) {
 
   const xTicks = useMemo(() => {
     if (xs.length === 0) return [];
-    const span = Math.max(1, xMax - xMin);
     const maxLabels = Math.max(2, Math.floor(plotW / 48));
-    const step = [1, 2, 5, 10, 20, 25, 50].find((st) => span / st <= maxLabels) ?? 50;
-    const filtered = xs.filter((xv) => xv % step === xMin % step);
-    return filtered.length >= 2 ? filtered : xs.length <= maxLabels ? xs : [xMin, Math.round((xMin + xMax) / 2), xMax];
-  }, [xs, xMin, xMax, plotW]);
+    if (!isMonthly) {
+      const span = Math.max(1, xMax - xMin);
+      const step = [1, 2, 5, 10, 20, 25, 50].find((st) => span / st <= maxLabels) ?? 50;
+      const filtered = xs.filter((xv) => xv % step === xMin % step);
+      return filtered.length >= 2 ? filtered : xs.length <= maxLabels ? xs : [xMin, Math.round((xMin + xMax) / 2), xMax];
+    }
+    const spanYears = Math.max(1 / 12, (linMax - linMin + 1) / 12);
+    if (spanYears < 3) {
+      const step = Math.max(1, Math.ceil(xs.length / maxLabels));
+      return xs.filter((_, i) => i % step === 0);
+    }
+    const firstYear = Math.floor(xMin / 100);
+    const step = [1, 2, 5, 10, 20, 25, 50].find((st) => spanYears / st <= maxLabels) ?? 50;
+    const byYear = new Map<number, number>();
+    for (const xv of xs) {
+      const y = Math.floor(xv / 100);
+      if (y % step === firstYear % step && !byYear.has(y)) byYear.set(y, xv);
+    }
+    const ticks = [...byYear.values()];
+    return ticks.length >= 2 ? ticks : [xMin, xs[Math.floor(xs.length / 2)]!, xMax];
+  }, [xs, xMin, xMax, linMin, linMax, isMonthly, plotW]);
+
+  const formatTick = useCallback(
+    (xv: number) => {
+      if (!isMonthly) return String(xv);
+      const spanYears = (linMax - linMin + 1) / 12;
+      if (spanYears >= 3) return String(Math.floor(xv / 100));
+      const mName = MONTHS_FULL[(xv % 100) - 1] ?? "";
+      return `${mName.slice(0, 3)} ${String(Math.floor(xv / 100)).slice(-2)}`;
+    },
+    [isMonthly, linMin, linMax]
+  );
+
+  const formatHoverX = useCallback(
+    (xv: number) => {
+      if (!isMonthly) return String(xv);
+      const mName = MONTHS_FULL[(xv % 100) - 1] ?? "";
+      return `${mName} ${Math.floor(xv / 100)}`;
+    },
+    [isMonthly]
+  );
 
   const { rampPath, fullPath } = useMemo(() => {
     if (!isBarMode) return { rampPath: "", fullPath: "" };
@@ -384,11 +446,11 @@ export default function AskLineChart({ s }: { s: LinesSection }) {
                   className="fill-foreground/45"
                   style={{ fontSize: LABEL_PX }}
                 >
-                  {xv}
+                  {formatTick(xv)}
                 </text>
               ))}
 
-              {s.marker != null && s.marker >= xMin && s.marker <= xMax && (
+              {s.marker != null && !isMonthly && s.marker >= xMin && s.marker <= xMax && (
                 <line
                   x1={xPos(s.marker)}
                   x2={xPos(s.marker)}
@@ -400,6 +462,39 @@ export default function AskLineChart({ s }: { s: LinesSection }) {
                   vectorEffect="non-scaling-stroke"
                 />
               )}
+              {s.marker != null && isMonthly && s.marker >= 100000 && s.marker >= xMin && s.marker <= xMax && (
+                <line
+                  x1={xPos(s.marker)}
+                  x2={xPos(s.marker)}
+                  y1={M.top}
+                  y2={M.top + plotH}
+                  stroke="var(--accent)"
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
+              {s.marker != null && isMonthly && s.marker < 10000 && s.marker * 100 + 12 >= xMin && s.marker * 100 + 1 <= xMax && (() => {
+                const startYm = Math.max(xMin, s.marker * 100 + 1);
+                const endYm = Math.min(xMax, s.marker * 100 + 12);
+                const rx = xPos(startYm) - barW / 2;
+                const rw = Math.max(barW, xPos(endYm) + barW / 2 - rx);
+                return (
+                  <g>
+                    <rect x={rx} y={M.top} width={rw} height={plotH} fill="var(--accent)" fillOpacity={0.09} />
+                    <line
+                      x1={xPos(startYm)}
+                      x2={xPos(startYm)}
+                      y1={M.top}
+                      y2={M.top + plotH}
+                      stroke="var(--accent)"
+                      strokeWidth={1.25}
+                      strokeDasharray="4 3"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </g>
+                );
+              })()}
 
               {bars}
 
@@ -485,13 +580,17 @@ export default function AskLineChart({ s }: { s: LinesSection }) {
 
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[11px]">
               <span className="text-foreground/45">
-                {isBarMode && !isTrendOverlay && xs.length >= AVG_WINDOW
-                  ? `Dashed: fewer than ${AVG_WINDOW} years of history (before ${xs[AVG_WINDOW - 1]}).`
+                {isBarMode && !isTrendOverlay && (isMonthly ? linMax - linMin >= AVG_MONTHS - 1 : xs.length >= AVG_YEARS)
+                  ? (() => {
+                      const cutoff = isMonthly ? linToYm(linMin + AVG_MONTHS - 1) : xs[AVG_YEARS - 1]!;
+                      const lbl = isMonthly ? `${MONTHS_FULL[(cutoff % 100) - 1]?.slice(0, 3)} ${Math.floor(cutoff / 100)}` : String(cutoff);
+                      return `Dashed: fewer than ${AVG_YEARS} years of history (before ${lbl}).`;
+                    })()
                   : s.xLabel}
               </span>
               {activeBar ? (
                 <span className="font-semibold tabular-nums">
-                  {activeBar.x} ·{" "}
+                  {formatHoverX(activeBar.x)} ·{" "}
                   <span className={activeBar.value != null && activeBar.value < 0 ? "text-teal-700" : "text-rose-700"}>
                     {activeBar.value == null ? "—" : activeBar.value.toFixed(2)}
                   </span>
@@ -502,7 +601,7 @@ export default function AskLineChart({ s }: { s: LinesSection }) {
                 </span>
               ) : activeMulti ? (
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold tabular-nums">
-                  <span>{hoverX}</span>
+                  <span>{hoverX != null ? formatHoverX(hoverX) : ""}</span>
                   {activeMulti
                     .filter((m) => m.visible)
                     .map((m) => (
@@ -516,7 +615,7 @@ export default function AskLineChart({ s }: { s: LinesSection }) {
               ) : (
                 <span className="text-foreground/35">
                   <span className="hidden sm:inline">Hover</span>
-                  <span className="sm:hidden">Touch</span> the chart for values
+                  <span className="sm:hidden">Touch</span> the chart for {isMonthly ? "monthly " : ""}values
                 </span>
               )}
             </div>

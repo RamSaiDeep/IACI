@@ -64,10 +64,11 @@ class ToolContext:
             s["highlightRow"] = highlight_row
         return self.add(s)
 
-    def lines(self, title: str, y_label: str, series: list[dict], marker: int | None = None) -> str:
-        """series: [{"name": ..., "points": [{"x": year, "y": value or None}, ...]}]"""
-        return self.add({"kind": "lines", "title": title, "xLabel": "Year", "yLabel": y_label,
-                         "series": series, "marker": marker})
+    def lines(self, title: str, y_label: str, series: list[dict], marker: int | None = None,
+              x_label: str = "Month", cadence: str = "month") -> str:
+        """series: [{"name": ..., "points": [{"x": YYYYMM (or year), "y": value or None}, ...]}]"""
+        return self.add({"kind": "lines", "title": title, "xLabel": x_label, "yLabel": y_label,
+                         "cadence": cadence, "series": series, "marker": marker})
 
     def bars(self, title: str, unit: str, rows: list[dict], note: str | None = None) -> str:
         """rows: [{"label", "sub"?, "value", "highlight"?}]"""
@@ -92,6 +93,14 @@ def hazard_arg(hazard: str | None) -> str:
     if not code:
         raise ToolError(f"Unknown hazard {hazard!r}. Use resolve_hazard to map everyday words first.")
     return code
+
+
+def granularity_arg(granularity: str | None) -> str:
+    """Chart cadence from the tool schema: 'month' (default) or 'year'."""
+    g = (granularity or "month").strip().lower()
+    if g not in ("month", "year"):
+        raise ToolError(f"Unknown granularity {granularity!r}. Use 'month' (default) or 'year'.")
+    return g
 
 
 def name_of(comp: str, country: str) -> str:

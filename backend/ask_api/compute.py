@@ -57,6 +57,39 @@ def window_series(p: Place, comp: str, win, y0: int | None = None, y1: int | Non
     return out
 
 
+def monthly_series(p: Place, comp: str, y0: int | None = None, y1: int | None = None,
+                   months: set[int] | None = None) -> list[tuple[int, float]]:
+    """Monthly (YYYYMM, value) pairs in chronological order, optionally bounded by years or calendar months."""
+    out = []
+    for ym in p.periods:
+        y, m = ym // 100, ym % 100
+        if (y0 and y < y0) or (y1 and y > y1):
+            continue
+        if months and m not in months:
+            continue
+        v = p.value(comp, ym)
+        if v is not None:
+            out.append((ym, v))
+    return out
+
+
+def rolling_monthly_mean(p: Place, comp: str, y0: int, y1: int, window_months: int = 60,
+                         months: set[int] | None = None) -> list[tuple[int, float | None]]:
+    """Trailing `window_months`-month rolling average over [y0, y1], using earlier months of `p` when available."""
+    all_pts = monthly_series(p, comp, None, y1, months=months)
+    out: list[tuple[int, float | None]] = []
+    vals: list[tuple[int, float]] = []
+    for ym, v in all_pts:
+        lin = (ym // 100) * 12 + (ym % 100 - 1)
+        vals.append((lin, v))
+        if y0 <= ym // 100 <= y1:
+            cutoff = lin - window_months + 1
+            win_vals = [val for t, val in vals if t >= cutoff]
+            span_ok = (lin - vals[0][0]) >= (window_months - 1)
+            out.append((ym, mean(win_vals) if (span_ok and win_vals) else None))
+    return out
+
+
 def ranked(p: Place, comp: str, year: int, win) -> dict | None:
     """Value for `year` and its rank among all years. An incomplete year is compared on the months it has."""
     if win == YEAR:

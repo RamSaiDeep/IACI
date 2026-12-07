@@ -55,6 +55,10 @@ LEVEL = {"type": "string", "enum": ["district", "state"],
          "description": "Required. \"state\" when the visitor asks about states, provinces or nations (uses each "
                         "state's own index, not its districts); \"district\" for districts or counties."}
 COASTAL = {"type": "boolean", "description": "true = only coastal places, false = only inland places. Leave out for all."}
+GRANULARITY = {
+    "type": "string", "enum": ["month", "year"],
+    "description": "Plot cadence: 'month' (default, monthly bars/series) or 'year' (ONLY when the visitor specifically asks for yearly or annual plots/bars).",
+}
 SHOW = "show: [result ids] - tables/charts our code built; put the ones you want in final_answer.show"
 
 
@@ -149,7 +153,8 @@ TOOLS: list[Tool] = [
         f"not_measured, what_hazards_measure, {SHOW}. Write compared_with_other_years (\"2nd highest of 35 years\"), never rank.",
         '{"place_id": "india/district/MAHARASHTRA/MUMBAI", "period": {"year": 2024}}',
         schema(["place_id"], place_id=PLACE,
-               period={**PERIOD, "description": "One year, season of a year, or month of a year. Default: the last complete year."}),
+               period={**PERIOD, "description": "One year, season of a year, or month of a year. Default: the last complete year."},
+               granularity=GRANULARITY),
         one_place.get_snapshot),
     Tool(
         "get_extremes",
@@ -177,13 +182,14 @@ TOOLS: list[Tool] = [
     # ---------------------------------------------------------------- one place over time
     Tool(
         "get_series",
-        "Year-by-year scores of one hazard at one place, with the highest and lowest year (draws a line chart).",
-        "\"Show me rainfall in Assam since 2000\", or when the visitor wants to see the years themselves.",
-        f"{{place, hazard, period, values: [{{year, value}}], highest: {{year, value}}, lowest: {{year, value}}, "
+        "Monthly (default) or year-by-year scores of one hazard at one place, with the highest and lowest values (draws the chart).",
+        "\"Show me rainfall in Assam since 2000\", or when the visitor wants to see the time series itself.",
+        f"{{place, hazard, period, granularity, values: [{{month|year, value}}], highest, lowest, "
         f"what_it_measures, {SHOW}}}",
         '{"place_id": "india/state/ASSAM", "hazard": "rainfall", "period": {"from_year": 2000}}',
         schema(["place_id"], place_id=PLACE, hazard=HAZARD,
-               period={**PERIOD, "description": "Range of years (a season or month narrows it). Default: the whole record."}),
+               period={**PERIOD, "description": "Range of years (a season or month narrows it). Default: the whole record."},
+               granularity=GRANULARITY),
         over_time.get_series),
     Tool(
         "get_trend",
@@ -194,7 +200,8 @@ TOOLS: list[Tool] = [
         f"average}}, recent: {{years, average}}, years_used, what_it_measures, {SHOW}}}",
         '{"place_id": "india/state/DELHI", "hazard": "heat"}',
         schema(["place_id"], place_id=PLACE, hazard=HAZARD,
-               period={**PERIOD, "description": "Range of years. Default: the whole record (1991 onwards)."}),
+               period={**PERIOD, "description": "Range of years. Default: the whole record (1991 onwards)."},
+               granularity=GRANULARITY),
         over_time.get_trend),
     Tool(
         "compare_periods",
@@ -309,7 +316,8 @@ TOOLS: list[Tool] = [
                place_ids={"type": "array", "items": PLACE, "minItems": 2, "maxItems": 4,
                           "description": "2 to 4 place ids from find_place."},
                hazard={**HAZARD, "description": HAZARD["description"] + " Used for the trend and the chart."},
-               period={**PERIOD, "description": "Range of years. Default: the whole record."}),
+               period={**PERIOD, "description": "Range of years. Default: the whole record."},
+               granularity=GRANULARITY),
         comparing.compare_places),
     Tool(
         "neighbours",

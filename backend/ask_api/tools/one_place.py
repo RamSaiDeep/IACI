@@ -7,15 +7,18 @@
 
 from __future__ import annotations
 
-from ..compute import components_of, contribution, label_of, ranked, window_series
+from ..compute import components_of, contribution, label_of, monthly_series, ranked, window_series
 from ..labels import COMPONENT_LABEL, COUNTRY_INFO, MONTH_NAMES
 from ..stats import rank_highest, rnd, severity, standing
-from .context import SCORE, SCORE_NOTE, ToolContext, what_it_measures, ToolError, hazard_arg, name_of, period_arg, place_arg
+from .context import (SCORE, SCORE_NOTE, ToolContext, ToolError, granularity_arg, hazard_arg, name_of,
+                      period_arg, place_arg, what_it_measures)
 
 
-def get_snapshot(ctx: ToolContext, place_id: str, period: dict | None = None) -> dict:
+def get_snapshot(ctx: ToolContext, place_id: str, period: dict | None = None,
+                 granularity: str = "month") -> dict:
     p = place_arg(place_id)
     per = period_arg(p.country, period)
+    gran = granularity_arg(granularity)
     if not per.single:
         raise ToolError("get_snapshot covers one year, season or month. For a range of years use "
                         "get_series, get_trend or compare_periods.")
@@ -44,10 +47,19 @@ def get_snapshot(ctx: ToolContext, place_id: str, period: dict | None = None) ->
     card = ctx.table(f"{p.name}: {per.label}", ["Hazard", SCORE, "Level", f"Compared with every {span} since 1991"],
                      rows, [1], note=SCORE_NOTE)
     comp = "COMPOSITE" if overall else next(c for c in components_of(p) if COMPONENT_LABEL[c] == hazards[0]["hazard"])
-    chart = ctx.lines(f"{p.name}: {name_of(comp, p.country)}, every year",
-                      f"{label_of(comp, p.country)}, {per.window_label.lower()} ({SCORE.lower()})",
-                      [{"name": p.name, "points": [{"x": y, "y": rnd(v)} for y, v in window_series(p, comp, per.window)]}],
-                      marker=year)
+    if gran == "year":
+        chart = ctx.lines(f"{p.name}: {name_of(comp, p.country)}, every year",
+                          f"{label_of(comp, p.country)}, {per.window_label.lower()} ({SCORE.lower()})",
+                          [{"name": p.name, "points": [{"x": y, "y": rnd(v)} for y, v in window_series(p, comp, per.window)]}],
+                          marker=year, x_label="Year", cadence="year")
+    else:
+        month_num = per.window[0][1] if len(per.window) == 1 else None
+        marker = year * 100 + month_num if month_num else year
+        m_pts = monthly_series(p, comp)
+        chart = ctx.lines(f"{p.name}: {name_of(comp, p.country)}, month by month",
+                          f"{label_of(comp, p.country)}, monthly ({SCORE.lower()})",
+                          [{"name": p.name, "points": [{"x": ym, "y": rnd(v)} for ym, v in m_pts]}],
+                          marker=marker, x_label="Month", cadence="month")
     return {"place": p.name, "period": per.label, "partial": per.partial, "note": per.note,
             "overall": ({"value": rnd(overall["value"]), "level": severity(overall["value"]),
                          "compared_with_other_years": standing(overall["rank"], overall["n_years"]),

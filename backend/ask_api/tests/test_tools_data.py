@@ -39,6 +39,17 @@ def test_snapshot_year_has_overall_hazards_and_chart(ctx):
     assert out["period"] == "2024" and out["overall"]["of_years"] >= 30 and len(out["hazards"]) == 6
     table, chart = shown(ctx, out)
     assert table["kind"] == "table" and chart["kind"] == "lines" and chart["marker"] == 2024
+    assert chart["cadence"] == "month" and chart["xLabel"] == "Month"
+    pts = chart["series"][0]["points"]
+    assert len(pts) >= 400 and all(p["x"] >= 100000 for p in pts)
+
+    month_snap = one_place.get_snapshot(ctx, MUMBAI, {"year": 2024, "month": 5})
+    assert ctx.results[month_snap["show"][1]]["marker"] == 202405
+
+    yearly = one_place.get_snapshot(ctx, MUMBAI, {"year": 2024}, granularity="year")
+    ychart = ctx.results[yearly["show"][1]]
+    assert ychart["cadence"] == "year" and ychart["xLabel"] == "Year"
+    assert all(1991 <= p["x"] <= 2100 for p in ychart["series"][0]["points"])
 
 
 def test_snapshot_refuses_a_range(ctx):
@@ -69,9 +80,19 @@ def test_simple_trend_on_a_known_line():
 def test_trend_series_periods_exceedances(ctx):
     t = over_time.get_trend(ctx, DELHI, "heat")
     assert t["direction"] in ("rising", "falling", "little change") and t["years_used"] >= 30
-    assert len(shown(ctx, t)[0]["series"]) == 2  # values + straight-line trend
+    tchart = shown(ctx, t)[0]
+    assert len(tchart["series"]) == 2 and tchart["cadence"] == "month"
+    assert len(tchart["series"][0]["points"]) >= 400 and all(p["x"] >= 100000 for p in tchart["series"][0]["points"])
+    tyear = over_time.get_trend(ctx, DELHI, "heat", granularity="year")
+    assert ctx.results[tyear["show"][0]]["cadence"] == "year"
     s = over_time.get_series(ctx, DELHI, "heat", {"season": "summer"})
-    assert "Summer" in s["period"] and len(s["values"]) >= 30
+    assert "Summer" in s["period"] and len(s["values"]) >= 30 and s["granularity"] == "month"
+    schart = ctx.results[s["show"][0]]
+    assert schart["cadence"] == "month" and all(p["x"] % 100 in (3, 4, 5) for p in schart["series"][0]["points"])
+    syear = over_time.get_series(ctx, DELHI, "heat", {"season": "summer"}, granularity="year")
+    assert syear["granularity"] == "year" and ctx.results[syear["show"][0]]["cadence"] == "year"
+    with pytest.raises(ToolError, match="granularity"):
+        over_time.get_series(ctx, DELHI, "heat", granularity="weekly")
     c = over_time.compare_periods(ctx, KERALA, {"from_year": 1991, "to_year": 2000}, {"from_year": 2011, "to_year": 2020})
     assert c["difference"] == round(c["second"]["average"] - c["first"]["average"], 2)
     e = over_time.count_exceedances(ctx, "india/state/ODISHA", 1.5, True, "wind")
@@ -119,6 +140,10 @@ def test_within_must_be_a_state_or_country(ctx):
 def test_compare_places_same_and_cross_country(ctx):
     r = comparing.compare_places(ctx, [CHENNAI, KOLKATA], period={"from_year": 2015, "to_year": 2025})
     assert r["period"] == "2015–2025" and len(r["trends"]) == 2 and r["differ_most"]
+    cmp_chart = ctx.results[r["show"][1]]
+    assert cmp_chart["cadence"] == "month" and all(p["x"] >= 100000 for p in cmp_chart["series"][0]["points"])
+    ry = comparing.compare_places(ctx, [CHENNAI, KOLKATA], period={"from_year": 2015, "to_year": 2025}, granularity="year")
+    assert ctx.results[ry["show"][1]]["cadence"] == "year"
     india, uk = (next(p.id for p in load_country(c).places.values() if p.level == "country") for c in ("india", "uk"))
     x = comparing.compare_places(ctx, [india, uk], "heat")
     assert any("different countries" in n for n in x["notes"])

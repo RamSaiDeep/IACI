@@ -1,6 +1,6 @@
 """One place over time.
 
-    get_series         year-by-year values for one hazard (also the line chart)
+    get_series         monthly (default) or year-by-year values for one hazard (also the line chart)
     get_trend          is it going up or down: change per decade, earlier vs recent averages
     compare_periods    two periods at one place (e.g. 2011–2020 vs 1991–2000)
     count_exceedances  how many months were above/below a value, and when it last happened
@@ -8,10 +8,11 @@
 
 from __future__ import annotations
 
-from ..compute import components_of, label_of, period_mean, window_series
+from ..compute import components_of, label_of, monthly_series, period_mean, window_series
 from ..labels import COMPONENT_LABEL, MONTH_NAMES
 from ..stats import rnd, simple_trend
-from .context import SCORE, ToolContext, what_it_measures, ToolError, hazard_arg, period_arg, place_arg, name_of
+from .context import (SCORE, ToolContext, ToolError, granularity_arg, hazard_arg, name_of,
+                      period_arg, place_arg, what_it_measures)
 
 
 def _hazard_at(p, hazard: str) -> str:
@@ -21,28 +22,59 @@ def _hazard_at(p, hazard: str) -> str:
     return comp
 
 
-def get_series(ctx: ToolContext, place_id: str, hazard: str = "composite", period: dict | None = None) -> dict:
+def get_series(ctx: ToolContext, place_id: str, hazard: str = "composite", period: dict | None = None,
+               granularity: str = "month") -> dict:
     p = place_arg(place_id)
     comp = _hazard_at(p, hazard)
     per = period_arg(p.country, period, default="whole_record")
-    s = window_series(p, comp, per.window, per.y0, per.y1)
-    if not s:
+    gran = granularity_arg(granularity)
+    if gran == "year":
+        s = window_series(p, comp, per.window, per.y0, per.y1)
+        if not s:
+            raise ToolError(f"No {name_of(comp, p.country)} data for {p.name} in {per.label}.")
+        hi, lo = max(s, key=lambda t: t[1]), min(s, key=lambda t: t[1])
+        rid = ctx.lines(f"{p.name}: {name_of(comp, p.country)}, {per.label}",
+                        f"{label_of(comp, p.country)}, {per.window_label.lower()} ({SCORE.lower()})",
+                        [{"name": p.name, "points": [{"x": y, "y": rnd(v)} for y, v in s]}],
+                        x_label="Year", cadence="year")
+        return {"place": p.name, "hazard": label_of(comp, p.country), "period": per.label, "granularity": "year",
+                "values": [{"year": y, "value": rnd(v)} for y, v in s],
+                "highest": {"year": hi[0], "value": rnd(hi[1])}, "lowest": {"year": lo[0], "value": rnd(lo[1])},
+                "what_it_measures": what_it_measures(comp),
+                "show": [rid]}
+
+    months_filter = None if per.whole_year else {m for _, m in per.window}
+    pts = monthly_series(p, comp, per.y0, per.y1, months=months_filter)
+    if not pts:
         raise ToolError(f"No {name_of(comp, p.country)} data for {p.name} in {per.label}.")
-    hi, lo = max(s, key=lambda t: t[1]), min(s, key=lambda t: t[1])
+    hi, lo = max(pts, key=lambda t: t[1]), min(pts, key=lambda t: t[1])
+    fmt_ym = lambda ym: f"{MONTH_NAMES[ym % 100 - 1]} {ym // 100}"  # noqa: E731
     rid = ctx.lines(f"{p.name}: {name_of(comp, p.country)}, {per.label}",
-                    f"{label_of(comp, p.country)}, {per.window_label.lower()} ({SCORE.lower()})",
-                    [{"name": p.name, "points": [{"x": y, "y": rnd(v)} for y, v in s]}])
-    return {"place": p.name, "hazard": label_of(comp, p.country), "period": per.label,
-            "values": [{"year": y, "value": rnd(v)} for y, v in s],
-            "highest": {"year": hi[0], "value": rnd(hi[1])}, "lowest": {"year": lo[0], "value": rnd(lo[1])},
-            "what_it_measures": what_it_measures(comp),
-            "show": [rid]}
+                    f"{label_of(comp, p.country)}, monthly ({SCORE.lower()})",
+                    [{"name": p.name, "points": [{"x": ym, "y": rnd(v)} for ym, v in pts]}],
+                    x_label="Month", cadence="month")
+    out: dict = {
+        "place": p.name, "hazard": label_of(comp, p.country), "period": per.label, "granularity": "month",
+        "months_count": len(pts),
+        "highest": {"month": fmt_ym(hi[0]), "value": rnd(hi[1])},
+        "lowest": {"month": fmt_ym(lo[0]), "value": rnd(lo[1])},
+        "what_it_measures": what_it_measures(comp), "show": [rid],
+    }
+    if len(pts) <= 120:
+        out["values"] = [{"month": fmt_ym(ym), "value": rnd(v)} for ym, v in pts]
+    else:
+        ys = window_series(p, comp, per.window, per.y0, per.y1)
+        out["values"] = [{"year": y, "value": rnd(v)} for y, v in ys]
+        out["recent_months"] = [{"month": fmt_ym(ym), "value": rnd(v)} for ym, v in pts[-24:]]
+    return out
 
 
-def get_trend(ctx: ToolContext, place_id: str, hazard: str = "composite", period: dict | None = None) -> dict:
+def get_trend(ctx: ToolContext, place_id: str, hazard: str = "composite", period: dict | None = None,
+              granularity: str = "month") -> dict:
     p = place_arg(place_id)
     comp = _hazard_at(p, hazard)
     per = period_arg(p.country, period, default="whole_record")
+    gran = granularity_arg(granularity)
     s = window_series(p, comp, per.window, per.y0, per.y1)
     t = simple_trend(s)
     if t["slope_per_decade"] is None:
@@ -50,11 +82,23 @@ def get_trend(ctx: ToolContext, place_id: str, hazard: str = "composite", period
     # Straight line drawn from the fitted slope, so the chart shows what the numbers say.
     mx = sum(y for y, _ in s) / len(s)
     my = sum(v for _, v in s) / len(s)
-    fit = [{"x": y, "y": rnd(my + t["slope_per_decade"] / 10 * (y - mx))} for y, _ in s]
-    rid = ctx.lines(f"{p.name}: {name_of(comp, p.country)} trend, {per.label}",
-                    f"{label_of(comp, p.country)}, {per.window_label.lower()} ({SCORE.lower()})",
-                    [{"name": p.name, "points": [{"x": y, "y": rnd(v)} for y, v in s]},
-                     {"name": "Straight-line trend", "points": fit}])
+    if gran == "year":
+        fit = [{"x": y, "y": rnd(my + t["slope_per_decade"] / 10 * (y - mx))} for y, _ in s]
+        rid = ctx.lines(f"{p.name}: {name_of(comp, p.country)} trend, {per.label}",
+                        f"{label_of(comp, p.country)}, {per.window_label.lower()} ({SCORE.lower()})",
+                        [{"name": p.name, "points": [{"x": y, "y": rnd(v)} for y, v in s]},
+                         {"name": "Straight-line trend", "points": fit}],
+                        x_label="Year", cadence="year")
+    else:
+        months_filter = None if per.whole_year else {m for _, m in per.window}
+        m_pts = monthly_series(p, comp, per.y0, per.y1, months=months_filter)
+        fit = [{"x": ym, "y": rnd(my + t["slope_per_decade"] / 10 * ((ym // 100 + (ym % 100 - 6.5) / 12) - mx))}
+               for ym, _ in m_pts]
+        rid = ctx.lines(f"{p.name}: {name_of(comp, p.country)} trend, {per.label}",
+                        f"{label_of(comp, p.country)}, monthly ({SCORE.lower()})",
+                        [{"name": p.name, "points": [{"x": ym, "y": rnd(v)} for ym, v in m_pts]},
+                         {"name": "Straight-line trend", "points": fit}],
+                        x_label="Month", cadence="month")
     table = ctx.table(f"Trend: {name_of(comp, p.country)} at {p.name}", ["Measure", "Value"], [
         ["Change per decade", rnd(t["slope_per_decade"])],
         [f"Average {t['early_years']}", rnd(t["early_mean"])],

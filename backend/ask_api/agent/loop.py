@@ -43,7 +43,7 @@ STEP_TEXT = {
     "find_place": "Looking up {name}", "resolve_hazard": "Matching \"{word}\" to the index's hazards",
     "resolve_period": "Checking the period", "data_coverage": "Checking what is measured there",
     "get_snapshot": "Scoring the period", "get_extremes": "Finding the record months and years",
-    "get_month_profile": "Going month by month", "get_series": "Reading the year-by-year values",
+    "get_month_profile": "Going month by month", "get_series": "Reading the values over time",
     "get_trend": "Calculating the trend", "compare_periods": "Comparing the two periods",
     "count_exceedances": "Counting the months above the threshold", "list_places": "Listing the places",
     "rank_places": "Ranking the places", "filter_places": "Filtering the places",

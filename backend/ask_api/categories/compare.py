@@ -4,10 +4,11 @@ Scorecard of each place's mean per hazard over the window, each place's trend (S
 Mann-Kendall), 5-year rolling means for the chart, and whether two places are converging or diverging.
 """
 
-from ..compute import YEAR, components_of, label_of, period_mean, trend, window_series
-from ..labels import BASELINE, COMPONENT_LABEL, COUNTRY_INFO
+from ..compute import YEAR, components_of, label_of, period_mean, rolling_monthly_mean, trend, window_series
+from ..labels import BASELINE, COMPONENT_LABEL, COUNTRY_INFO, MONTH_NAMES
 from ..stats import fmt, mean, rnd
-from .common import HAZARD_SLOT, Clarify, Ctx, Planned, check_year, hazard_code, nullable, obj, place_of, year_bounds
+from .common import (GRANULARITY_SLOT, HAZARD_SLOT, Clarify, Ctx, Planned, check_year, hazard_code, nullable, obj,
+                     place_of, year_bounds)
 
 NAME = "compare"
 SCHEMA = obj({
@@ -15,6 +16,7 @@ SCHEMA = obj({
     "from_year": nullable("integer", description="First year of the window; null if not given"),
     "to_year": nullable("integer", description="Last year of the window; null if not given"),
     "hazard": HAZARD_SLOT,
+    "granularity": GRANULARITY_SLOT,
 })
 WRITER_SLOTS = {"change_over_time": "1-2 sentences: converging or diverging, using the 5-year rolling means",
                 "why_differ": "1-2 sentences on which hazards differ most (only hazards in the results)"}
@@ -51,14 +53,18 @@ def run(slots: dict, ctx: Ctx) -> Planned:
                       "means": {("overall" if k == "COMPOSITE" else COMPONENT_LABEL[k]): v for k, v in vals.items()}})
     ctx.step("scorecard", {"places": [p.id for p in places], "period": period}, f"window means for {len(places)} places")
 
+    gran = "year" if slots.get("granularity") == "year" else "month"
     trends, lines = {}, []
     for p in places:
         if comp != "COMPOSITE" and comp not in components_of(p):
             continue
         t = trend(p, comp, YEAR, y0, y1)
         trends[p.name] = {"slope_per_decade": rnd(t["slope_per_decade"]), "p": rnd(t["p"], 3), "direction": t["direction"]}
-        s = window_series(p, comp, YEAR, y0, y1)
-        roll = [{"x": y, "y": rnd(mean(v for _, v in s[i - 4:i + 1])) if i >= 4 else None} for i, (y, _) in enumerate(s)]
+        if gran == "year":
+            s = window_series(p, comp, YEAR, y0, y1)
+            roll = [{"x": y, "y": rnd(mean(v for _, v in s[i - 4:i + 1])) if i >= 4 else None} for i, (y, _) in enumerate(s)]
+        else:
+            roll = [{"x": ym, "y": rnd(v)} for ym, v in rolling_monthly_mean(p, comp, y0, y1)]
         lines.append({"name": p.name, "points": roll})
     ctx.step("trends", {"hazard": label_of(comp), "period": period},
              "; ".join(f"{k} {v['direction']}" for k, v in trends.items()))
@@ -71,7 +77,9 @@ def run(slots: dict, ctx: Ctx) -> Planned:
         if len(common) >= 2:
             g0, g1 = a[common[0]] - b[common[0]], a[common[-1]] - b[common[-1]]
             pattern = "converging" if abs(g1) < abs(g0) - 0.05 else "diverging" if abs(g1) > abs(g0) + 0.05 else "roughly parallel"
-            convergence = {"start_year": common[0], "start_gap": rnd(g0), "end_year": common[-1], "end_gap": rnd(g1), "pattern": pattern}
+            fmt_p = (lambda x: f"{MONTH_NAMES[x % 100 - 1][:3]} {x // 100}") if gran == "month" else str
+            convergence = {"start_year": fmt_p(common[0]), "start_gap": rnd(g0),
+                           "end_year": fmt_p(common[-1]), "end_gap": rnd(g1), "pattern": pattern}
 
     notes = ["Multi-year means are more reliable than single months, which are noisy."]
     if len({p.country for p in places}) > 1:
@@ -80,7 +88,7 @@ def run(slots: dict, ctx: Ctx) -> Planned:
              "trends": trends, "convergence": convergence}
     return Planned(NAME, places[0].country, " vs ".join(p.name for p in places),
                    f"{period} · anomalies on the {BASELINE} baseline", facts,
-                   {"keys": keys, "lines": lines, "comp": comp}, notes)
+                   {"keys": keys, "lines": lines, "comp": comp, "granularity": gran}, notes)
 
 
 def assemble(pl: Planned, n: dict) -> list[dict]:
@@ -96,15 +104,17 @@ def assemble(pl: Planned, n: dict) -> list[dict]:
         rows.append(row)
     value_cols = list(range(1, len(places) + 1)) + ([len(places) + 1] if len(places) == 2 else [])
     c = f["convergence"]
+    gran = pl.data.get("granularity", "month")
     out = [
         {"kind": "text", "title": "Headline verdict", "body": n["headline"]},
         {"kind": "table", "title": "Side-by-side scorecard",
          "columns": ["Hazard"] + [p["place"] for p in places] + (["Difference"] if len(places) == 2 else []),
          "rows": rows, "valueCols": value_cols, "note": f"Mean anomaly over {f['period']}, on the {BASELINE} baseline."},
-        {"kind": "lines", "title": "Change over time", "xLabel": "Year", "yLabel": f"{f['hazard_for_trend']}, 5-year rolling mean",
+        {"kind": "lines", "title": "Change over time", "xLabel": "Year" if gran == "year" else "Month",
+         "yLabel": f"{f['hazard_for_trend']}, 5-year rolling mean", "cadence": gran,
          "series": pl.data["lines"],
          "note": (f"The two places look {c['pattern']} (gap {fmt(c['start_gap'])} in {c['start_year']}, {fmt(c['end_gap'])} in {c['end_year']})."
-                  if c else "Single years are noisy; 5-year rolling means are shown.")},
+                  if c else "Single months are noisy; 5-year rolling means are shown.")},
     ]
     if n["sections"].get("change_over_time"):
         out.append({"kind": "text", "title": "", "body": n["sections"]["change_over_time"]})

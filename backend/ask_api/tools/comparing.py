@@ -6,19 +6,23 @@
 
 from __future__ import annotations
 
-from ..compute import components_of, label_of, neighbours as nearby, period_mean, ranked, window_series
+from ..compute import (components_of, label_of, neighbours as nearby, period_mean, ranked,
+                       rolling_monthly_mean, window_series)
 from ..data import get_place
 from ..labels import COMPONENT_CODES, COMPONENT_LABEL, COUNTRY_INFO
 from ..stats import mean, rnd, simple_trend, standing
-from .context import what_it_measures, OWN_NORMAL_NOTE, SCORE, SCORE_NOTE, ToolContext, ToolError, hazard_arg, name_of, period_arg, place_arg
+from .context import (OWN_NORMAL_NOTE, SCORE, SCORE_NOTE, ToolContext, ToolError, granularity_arg,
+                      hazard_arg, name_of, period_arg, place_arg, what_it_measures)
 
 
-def compare_places(ctx: ToolContext, place_ids: list[str], hazard: str = "composite", period: dict | None = None) -> dict:
+def compare_places(ctx: ToolContext, place_ids: list[str], hazard: str = "composite", period: dict | None = None,
+                   granularity: str = "month") -> dict:
     ids = list(dict.fromkeys(place_ids or []))
     if not 2 <= len(ids) <= 4:
         raise ToolError("compare_places needs 2 to 4 different place ids.")
     places = [place_arg(i) for i in ids]
     comp = hazard_arg(hazard)
+    gran = granularity_arg(granularity)
     # Years every place has; the period is checked against the first place's country.
     per = period_arg(places[0].country, period, default="whole_record")
     y0 = max(per.y0, *(min(p.periods) // 100 for p in places))
@@ -37,7 +41,11 @@ def compare_places(ctx: ToolContext, place_ids: list[str], hazard: str = "compos
             s = window_series(p, comp, per.window, y0, y1)
             t = simple_trend(s)
             trends.append({"place": p.name, "change_per_decade": rnd(t["slope_per_decade"]), "direction": t["direction"]})
-            roll = [{"x": y, "y": rnd(mean(v for _, v in s[i - 4:i + 1])) if i >= 4 else None} for i, (y, _) in enumerate(s)]
+            if gran == "year":
+                roll = [{"x": y, "y": rnd(mean(v for _, v in s[i - 4:i + 1])) if i >= 4 else None} for i, (y, _) in enumerate(s)]
+            else:
+                months_filter = None if per.whole_year else {m for _, m in per.window}
+                roll = [{"x": ym, "y": rnd(v)} for ym, v in rolling_monthly_mean(p, comp, y0, y1, months=months_filter)]
             lines.append({"name": p.name, "points": roll})
 
     # Which hazards differ most between the places (largest gap in averages).
@@ -53,7 +61,8 @@ def compare_places(ctx: ToolContext, place_ids: list[str], hazard: str = "compos
     table = ctx.table(f"{' vs '.join(p.name for p in places)}: averages, {label}", cols, rows,
                       list(range(1, len(places) + 1)), note="Each place against its own 1991–2020 normal.")
     chart = ctx.lines(f"{label_of(comp, places[0].country)}: 5-year rolling average, {label}",
-                      f"{label_of(comp, places[0].country)}, 5-year rolling average", lines) if lines else None
+                      f"{label_of(comp, places[0].country)}, 5-year rolling average", lines,
+                      x_label="Year" if gran == "year" else "Month", cadence=gran) if lines else None
     trend_table = ctx.table(f"Change per decade in {name_of(comp, places[0].country)}, {label}",
                             ["Place", "Change per decade", "Direction"],
                             [[t["place"], t["change_per_decade"], t["direction"]] for t in trends]) if trends else None
