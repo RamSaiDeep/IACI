@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import ClimateIqButton from "./ClimateIqButton";
 
 const highlights = [
   { value: "1991–2026", label: "Monthly coverage" },
@@ -73,6 +74,8 @@ export default function Hero() {
               About the Index →
             </Link>
           </div>
+
+          <ClimateIqButton country="india" />
 
           <div className="flex items-center gap-1.5 text-xs text-foreground/60">
             <span>

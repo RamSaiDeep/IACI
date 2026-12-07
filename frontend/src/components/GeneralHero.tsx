@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import ClimateIqButton from "./ClimateIqButton";
 
 export default function GeneralHero() {
   return (
@@ -39,18 +40,7 @@ export default function GeneralHero() {
             </a>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/ask"
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:text-base font-semibold text-header-fg bg-header-bg hover:opacity-90 rounded-lg transition-all duration-300 hover:-translate-y-0.5 shadow-card hover:shadow-card-lg"
-            >
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
-              </svg>
-              <span>Climate <strong className="font-extrabold text-accent">IQ</strong> Agent →</span>
-            </Link>
-            <span className="text-sm text-foreground/60">Ask questions about the index in plain language</span>
-          </div>
+          <ClimateIqButton />
         </div>
 
         {/* Brand & Initiative Seals */}

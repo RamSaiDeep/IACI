@@ -77,9 +77,13 @@ export default function AskClient() {
   const [period, setPeriod] = useState("monsoon2024");
   const [rankBy, setRankBy] = useState<"value" | "worsening">("value");
 
-  // Restore any shared request once, after mount.
+  // Restore any shared request or pre-selected country query parameter once, after mount.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    const param = new URLSearchParams(window.location.search).get("country");
+    if (param && (COUNTRY_SLUGS as string[]).includes(param)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCountry(param as CountrySlug);
+    }
     setShared(readSharedRequest());
   }, []);
 

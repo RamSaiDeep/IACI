@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "../../components/Header";
+import ClimateIqButton from "../../components/ClimateIqButton";
 
 export const metadata: Metadata = {
   title: "Nepal Actuaries Climate Index",
@@ -86,6 +87,8 @@ export default function NepalPortalPage() {
                   Compare regions
                 </Link>
               </div>
+
+              <ClimateIqButton country="nepal" surface="dark" />
 
               <div className="flex items-center gap-1.5 text-xs text-white/65 pt-1">
                 <span>

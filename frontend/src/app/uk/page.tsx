@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "../../components/Header";
+import ClimateIqButton from "../../components/ClimateIqButton";
 // THE ONLY COUNTRY-SPECIFIC LINE. Point it at another config to reuse this page.
 import { COUNTRY } from "../../lib/countries/uk";
 import { componentsFor } from "../../lib/countryPortal";
@@ -52,6 +53,8 @@ export default function CountryHomePage() {
                 Compare regions
               </Link>
             </div>
+
+            <ClimateIqButton country="uk" surface="dark" />
 
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-white/65 pt-1">
               <span>Geographical boundaries:</span>
