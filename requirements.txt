@@ -1,0 +1,3 @@
+# Vercel installs the Python service from the repo root (see vercel.json).
+fastapi>=0.110
+httpx>=0.27

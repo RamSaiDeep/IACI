@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": "frontend",
+      "framework": "nextjs"
+    },
+    "agent": {
+      "root": ".",
+      "framework": "fastapi",
+      "entrypoint": "backend.ask_api.main:app",
+      "routes": [{ "src": "/agent/(.*)", "transforms": [{ "type": "request.path", "op": "set", "args": "/$1" }] }],
+      "functions": {
+        "backend/ask_api/main.py": {
+          "maxDuration": 180,
+          "excludeFiles": "{frontend/{src,node_modules,.next}/**,docs/**,backend/data/**,backend/ask_api/tests/**}"
+        }
+      }
+    }
+  },
+  "rewrites": [
+    { "source": "/agent/(.*)", "destination": { "service": "agent" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}
