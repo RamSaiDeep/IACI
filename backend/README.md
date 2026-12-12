@@ -4,7 +4,7 @@ Two separate things live here:
 
 1. **Data scripts** (top-level `*.py`): turn the pipeline's output into the static JSON and
    GeoJSON the website serves. Run by hand; nothing here runs on a server.
-2. **`ask_api/`**: the ClimateIQ Agent API (FastAPI), deployed on Render as `climateiq-agent-api` from the `main` branch (https://climateiq-agent-api.onrender.com).
+2. **`ask_api/`**: the ClimateIQ Agent API (FastAPI), deployed on Vercel with the website as one project (`vercel.json`, Vercel Services): the site calls it under `/agent/`. Visitors use their own API key.
 
 ## 1. Data scripts
 
