@@ -12,6 +12,7 @@
       "functions": {
         "backend/ask_api/main.py": {
           "maxDuration": 180,
+          "includeFiles": "frontend/public/{data,geojson}/**",
           "excludeFiles": "{frontend/{src,node_modules,.next}/**,docs/**,backend/data/**,backend/ask_api/tests/**}"
         }
       }

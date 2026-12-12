@@ -32,7 +32,6 @@ def _err(e: Exception) -> tuple[dict, int]:
     if isinstance(e, AskError):
         return {"code": e.code, "message": e.message}, e.status
     # Deliberately no logging of the exception: it could carry request data.
-    import traceback; print("DEBUG", type(e).__name__, getattr(e, "filename", ""), "".join(traceback.format_tb(e.__traceback__)), flush=True)
     return {"code": "internal", "message": "Something went wrong while building the answer. Please try again."}, 500
 
 
