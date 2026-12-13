@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
     // the default 75 compounds the compression and blurs the mark — 95 is
     // allowed here so the header can opt into a near-lossless re-encode.
     qualities: [75, 95],
+    // Under Vercel Services (root vercel.json) /_next/image is not routed and
+    // 404s, so serve the files as-is; every image in use is under ~50 KB.
+    unoptimized: true,
   },
 
   async headers() {
