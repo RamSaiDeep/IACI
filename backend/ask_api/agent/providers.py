@@ -25,7 +25,7 @@ ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-2.5-flash",
+DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.5-flash-lite",
                   "openrouter": "google/gemma-4-31b-it:free"}
 # OpenRouter tries these in order within one request when the first is rate-limited or down (both free).
 OPENROUTER_FALLBACK = "nvidia/nemotron-3.5-lightning:free"

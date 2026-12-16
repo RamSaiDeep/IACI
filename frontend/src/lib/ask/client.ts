@@ -11,7 +11,7 @@ export const PROVIDER_LABELS: Record<ProviderId, string> = { anthropic: "Anthrop
 /** Suggested model names only; users may type any model their key can use. */
 export const DEFAULT_MODELS: Record<ProviderId, string> = {
   anthropic: "claude-sonnet-5-5",
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
   openrouter: "google/gemma-4-31b-it:free",
 };
 

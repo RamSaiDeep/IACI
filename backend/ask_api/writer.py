@@ -15,7 +15,7 @@ PROVIDERS = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     "openrouter": "https://openrouter.ai/api/v1/chat/completions",
 }
-DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-2.5-flash", "openrouter": "google/gemini-2.5-flash"}
+DEFAULT_MODELS = {"anthropic": "claude-sonnet-5-5", "gemini": "gemini-3.5-flash-lite", "openrouter": "google/gemini-2.5-flash"}
 
 SYSTEM = """You write short, plain-English answers about the Actuaries Climate Index for a general audience.
 Rules:
