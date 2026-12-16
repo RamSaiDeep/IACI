@@ -20,6 +20,7 @@ class Call:
     id: str
     name: str
     args: dict
+    extra: dict | None = None  # provider data that must be sent back as-is (Gemini 3 thought_signature)
 
 
 @dataclass

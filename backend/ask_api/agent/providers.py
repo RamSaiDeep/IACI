@@ -213,7 +213,7 @@ class OpenAIStyleModel:
         u = d.get("usage") or {}
         # Some models send no id: make one that is unique across the whole conversation, or results get mixed up.
         calls = [Call(tc.get("id") or f"call_{uuid.uuid4().hex[:12]}", (tc.get("function") or {}).get("name", ""),
-                      _args((tc.get("function") or {}).get("arguments")))
+                      _args((tc.get("function") or {}).get("arguments")), tc.get("extra_content"))
                  for tc in msg.get("tool_calls") or []]
         return Reply(text=msg.get("content") or None, calls=calls,
                      input_tokens=int(u.get("prompt_tokens") or 0), output_tokens=int(u.get("completion_tokens") or 0))
@@ -230,7 +230,9 @@ def openai_messages(messages: list[dict]) -> list[dict]:
             a = {"role": "assistant", "content": m.get("text") or None}
             if m.get("calls"):
                 a["tool_calls"] = [{"id": c["id"], "type": "function",
-                                    "function": {"name": c["name"], "arguments": json.dumps(c["args"], ensure_ascii=False)}}
+                                    "function": {"name": c["name"], "arguments": json.dumps(c["args"], ensure_ascii=False)},
+                                    # Gemini 3 rejects a tool-call turn whose thought_signature was not echoed back
+                                    **({"extra_content": c["extra"]} if c.get("extra") else {})}
                                    for c in m["calls"]]
             out.append(a)
     return out

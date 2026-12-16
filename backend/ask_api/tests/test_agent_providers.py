@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from dataclasses import asdict
 
 import httpx
 import pytest
@@ -115,6 +116,21 @@ def test_gemini_drops_additional_properties_and_forces_a_tool():
     assert "generativelanguage.googleapis.com" in sent[0]["url"] and "models" not in body
     assert "additionalProperties" not in json.dumps(body["tools"])
     assert body["tool_choice"] == {"type": "function", "function": {"name": "find_place"}}
+
+
+def test_gemini_thought_signature_is_sent_back():
+    sig = {"google": {"thought_signature": "SIG123"}}
+    reply = {"choices": [{"message": {"content": None, "tool_calls": [
+        {"id": "g1", "type": "function", "function": {"name": "find_place", "arguments": "{}"}, "extra_content": sig}]}}]}
+    client, sent = mock((200, reply), (200, reply))
+    model = make_model("gemini", "gemini-3.5-flash-lite", KEY, client)
+    call = turn(model).calls[0]
+    assert call.extra == sig
+    convo = [{"role": "user", "text": "Q"}, {"role": "assistant", "text": None, "calls": [asdict(call)]},
+             {"role": "tool", "id": "g1", "name": "find_place", "result": {}}]
+    turn(model, convo)
+    assert sent[1]["body"]["messages"][2]["tool_calls"][0]["extra_content"] == sig
+    assert "extra_content" not in openai_messages(CONVO)[1]["tool_calls"][0]  # nothing added for other providers
 
 
 def test_bad_json_arguments_become_empty_args():
