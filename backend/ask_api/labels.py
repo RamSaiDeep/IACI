@@ -29,7 +29,7 @@ COUNTRY_INFO = {
     "india": dict(name="India", index_code="IACI", index_name="Indian Actuaries Climate Index", version="Version 1.0",
                   top_id="state", top_label="State", child_id="district", child_label="District",
                   components=["T90S", "T10S", "PS", "W", "DS", "SS"], example="Guntur"),
-    "uk": dict(name="United Kingdom", index_code="UKACI", index_name="UK Actuaries Climate Index", version="Draft Version 1.0",
+    "uk": dict(name="United Kingdom", index_code="UKACI", index_name="UK Actuaries Climate Index", version="Version 1.0",
                top_id="nation", top_label="Nation", child_id="county_ua", child_label="County",
                components=["T90S", "T10S", "PS", "W", "DS", "SS"], example="Kent"),
     # Nepal is landlocked: sea level is not part of its index.
@@ -138,5 +138,5 @@ HELP_TOPICS = {
               "record. Rank 1 is the highest value. For an incomplete year, only the months available are compared."),
     "data": ("Data and coverage", "Built from Copernicus ERA5-Land (land weather) and ORAS5 (ocean) reanalysis. "
              "India: 36 states and union territories and their districts. UK: 4 nations and their counties and "
-             "unitary authorities (draft). Nepal: 7 provinces and 77 districts. Monthly values from 1991."),
+             "unitary authorities. Nepal: 7 provinces and 77 districts. Monthly values from 1991."),
 }

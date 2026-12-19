@@ -164,7 +164,7 @@ export default function GeneralHero() {
                   Active Portal
                 </div>
                 <span className="text-xs font-bold text-foreground/40 uppercase tracking-widest">
-                  Draft Version 1.0
+                  Version 1.0
                 </span>
               </div>
 

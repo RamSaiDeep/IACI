@@ -142,8 +142,6 @@ async def run_ask(body: dict, key: str | None, emit: Callable[[str], None]) -> d
 
     emit("Assembling the report")
     notes = list(STANDARD_CAVEATS) + planned.notes
-    if planned.country == "uk":
-        notes.append("The UK index is a draft.")
     if planned.country == "nepal":
         notes.append("Nepal is landlocked: sea level is not part of its index.")
     report = {

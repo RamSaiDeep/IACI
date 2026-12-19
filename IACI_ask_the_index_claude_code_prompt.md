@@ -4,7 +4,7 @@
 
 You are working on the codebase of **climateindex.sssia.org**, the Actuaries Climate Index platform run by the Sri Sathya Sai Institute of Actuaries (SSSIA). The site appears to be a Next.js app. It has three country portals:
 
-- **India: IACI.** 782 districts and 36 states/UTs, monthly values 1991–2026, Draft 1.0.
+- **India: IACI.** 782 districts and 36 states/UTs, monthly values 1991–2026, Version 1.0.
 - **United Kingdom: UKACI.**
 - **Nepal: NACI.**
 

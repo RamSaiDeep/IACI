@@ -81,7 +81,7 @@
     },
     "uk": {
       "index": "UK Actuaries Climate Index",
-      "status": "Draft",
+      "status": "Version 1.0",
       "levels": "The United Kingdom, its four nations, and counties (Office for National Statistics 'Counties and Unitary Authorities': English counties and unitary authorities, Scottish council areas, Welsh principal areas and Northern Ireland's 11 council areas).",
       "components": ["heat", "cold", "rainfall", "wind", "drought", "sea_level"],
       "formula": {
@@ -89,7 +89,7 @@
         "inland": "(T90S − T10S + PS + W + DS) / 5 for inland regions."
       },
       "datasets": "Hourly reanalysis weather data, turned into daily values and monthly extreme counts per grid cell (see the UK About page).",
-      "notes": ["The UK index is a draft.", "Nation values are the area-weighted average of their counties' values, hazard by hazard; the overall index is then the average of those hazards."]
+      "notes": ["Nation values are the area-weighted average of their counties' values, hazard by hazard; the overall index is then the average of those hazards."]
     }
   }
 }
