@@ -144,7 +144,8 @@ def mb(n_bytes: int) -> str:
 #   "derive_from": "<child level>"   on a level that has no store. Its values
 #       are built from the child level: each component is the AREA-WEIGHTED
 #       mean of the children that have it (so sea level averages only the
-#       coastal children), and the composite is the mean of those components,
+#       coastal children), and the composite is the mean of those components
+#       with T10S negated,
 #       formed only where every land component exists -- the same rule the
 #       pipeline applies to a region.
 #
@@ -203,7 +204,8 @@ def derive_rows(child, indices, weights, fields, index_field, years, months) -> 
 
     components = [f for f in fields if f != index_field]
     land = [f for f in components if f != "SS"]
-    stack = np.stack([values[f] for f in components], axis=-1)
+    # Cold extremes (T10S) are subtracted, as in the pipeline's composite formula.
+    stack = np.stack([-values[f] if f == "T10S" else values[f] for f in components], axis=-1)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN months
         composite = np.nanmean(stack, axis=-1)
