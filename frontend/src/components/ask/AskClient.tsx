@@ -8,27 +8,58 @@ import KeyPanel, { type KeyState } from "./KeyPanel";
 import ReportView from "./ReportView";
 
 // Event is hidden from the page for now (the backend still supports it).
-type Mode = Exclude<Category, "help" | "event">;
+type Mode = Exclude<Category, "help" | "event" | "answer">;
 
-const CARDS: { mode: Mode; title: string; blurb: string; example: string; icon: string }[] = [
-  { mode: "snapshot", title: "Snapshot", blurb: "How one place did in a year, season or month, ranked against every year since 1991.", example: "“How was 2024 for Mumbai?”", icon: "M3 4h18v18H3zM16 2v4M8 2v4M3 10h18" },
-  { mode: "compare", title: "Compare", blurb: "Two places side by side over a period, hazard by hazard.", example: "“Chennai vs Kolkata, 2015–2025”", icon: "M3 4h7v16H3zM14 4h7v16h-7z" },
-  { mode: "rank", title: "Ranking", blurb: "A ranked list of districts for any hazard and period.", example: "“Worst drought districts in Rajasthan”", icon: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" },
-  { mode: "trend", title: "Trend", blurb: "Is a hazard rising or falling at a place, and how sure is that?", example: "“Is heat increasing in Delhi?”", icon: "M3 17l6-6 4 4 8-8M14 7h7v7" },
+const CARDS: { mode: Mode; title: string; blurb: string; icon: string }[] = [
+  { mode: "snapshot", title: "Snapshot", blurb: "How one place did in a year, season or month, ranked against every year since 1991.", icon: "M3 4h18v18H3zM16 2v4M8 2v4M3 10h18" },
+  { mode: "compare", title: "Compare", blurb: "Two places side by side over a period, hazard by hazard.", icon: "M3 4h7v16H3zM14 4h7v16h-7z" },
+  { mode: "rank", title: "Ranking", blurb: "Places ranked from highest to lowest, for any hazard and period.", icon: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" },
+  { mode: "trend", title: "Trend", blurb: "Is a hazard rising or falling at a place, and how sure is that?", icon: "M3 17l6-6 4 4 8-8M14 7h7v7" },
 ];
+
+/** Example questions and form hints for each country. Keep the questions in step with EXAMPLE_QUESTIONS in backend/ask_api/labels.py. */
+const EXAMPLES: Record<CountrySlug, Record<Mode, string> & { pair: [string, string]; region: string; trendPlace: string; followUp: string }> = {
+  india: {
+    snapshot: "How was 2024 for Mumbai?", compare: "Chennai vs Kolkata, 2015–2025",
+    rank: "Worst drought districts in Rajasthan", trend: "Is heat increasing in Delhi?",
+    pair: ["Chennai", "Kolkata"], region: "Rajasthan", trendPlace: "Delhi", followUp: "now just the monsoon months",
+  },
+  uk: {
+    snapshot: "How was 2024 for Kent?", compare: "Cornwall vs Norfolk, 2015–2025",
+    rank: "Worst drought counties in England", trend: "Is heat increasing in Cornwall?",
+    pair: ["Cornwall", "Norfolk"], region: "England", trendPlace: "Cornwall", followUp: "now just the summer months",
+  },
+  nepal: {
+    snapshot: "How was 2024 for Kathmandu?", compare: "Kathmandu vs Kaski, 2015–2025",
+    rank: "Worst drought districts in Karnali", trend: "Is heat increasing in Chitwan?",
+    pair: ["Kathmandu", "Kaski"], region: "Karnali", trendPlace: "Chitwan", followUp: "now just the monsoon months",
+  },
+};
 
 const HAZARDS: [string, string][] = [
   ["composite", "Overall index"], ["heat", "Extreme heat"], ["cold", "Extreme cold"],
   ["rainfall", "Heavy rainfall"], ["drought", "Drought"], ["wind", "Strong wind"], ["sea level", "Sea level"],
 ];
-const SEASONS: [string, string][] = [["", "Whole year"], ["monsoon", "Monsoon (Jun–Sep)"], ["summer", "Summer (Mar–May)"], ["post_monsoon", "Post-monsoon (Oct–Nov)"], ["winter", "Winter (Dec–Feb)"]];
-const RANK_PERIODS: { id: string; label: string; slots: Slots }[] = [
-  { id: "monsoon2024", label: "Monsoon 2024", slots: { year: 2024, season: "monsoon" } },
-  { id: "summer2024", label: "Summer 2024", slots: { year: 2024, season: "summer" } },
+const MONSOON_SEASONS: [string, string][] = [["", "Whole year"], ["monsoon", "Monsoon (Jun–Sep)"], ["summer", "Summer (Mar–May)"], ["post_monsoon", "Post-monsoon (Oct–Nov)"], ["winter", "Winter (Dec–Feb)"]];
+const UK_SEASONS: [string, string][] = [["", "Whole year"], ["spring", "Spring (Mar–May)"], ["uk_summer", "Summer (Jun–Aug)"], ["autumn", "Autumn (Sep–Nov)"], ["winter", "Winter (Dec–Feb)"]];
+const seasonsOf = (c: CountrySlug) => (c === "uk" ? UK_SEASONS : MONSOON_SEASONS);
+type RankPeriod = { id: string; label: string; slots: Slots };
+const COMMON_PERIODS: RankPeriod[] = [
   { id: "year2024", label: "Year 2024", slots: { year: 2024 } },
   { id: "last10", label: "Last 10 years", slots: { last_years: 10 } },
   { id: "all", label: "Whole record (1991 onwards)", slots: { from_year: 1991 } },
 ];
+const MONSOON_PERIODS: RankPeriod[] = [
+  { id: "monsoon2024", label: "Monsoon 2024", slots: { year: 2024, season: "monsoon" } },
+  { id: "summer2024", label: "Summer 2024", slots: { year: 2024, season: "summer" } },
+  ...COMMON_PERIODS,
+];
+const UK_PERIODS: RankPeriod[] = [
+  { id: "uk_summer2024", label: "Summer 2024", slots: { year: 2024, season: "uk_summer" } },
+  { id: "winter2024", label: "Winter 2024 (Dec 2023–Feb 2024)", slots: { year: 2024, season: "winter" } },
+  ...COMMON_PERIODS,
+];
+const periodsOf = (c: CountrySlug) => (c === "uk" ? UK_PERIODS : MONSOON_PERIODS);
 /** One turn in the chat thread. */
 type Msg =
   | { role: "user"; text: string }
@@ -81,6 +112,18 @@ export default function AskClient() {
   const [period, setPeriod] = useState("monsoon2024");
   const [rankBy, setRankBy] = useState<"value" | "worsening">("value");
 
+  // A place, season or period typed for one country means nothing in another, so switching clears the form.
+  const chooseCountry = (c: CountrySlug) => {
+    if (c === country) return;
+    setCountry(c);
+    setPlace("");
+    setPlaceB("");
+    setRegion("");
+    setSeason("");
+    setHazard("composite");
+    setPeriod(periodsOf(c)[0].id);
+  };
+
   // Restore the key, model choice, pre-selected country and any shared request once, after mount (storage is client-only).
   useEffect(() => {
     const k = loadKey();
@@ -90,12 +133,16 @@ export default function AskClient() {
     const param = new URLSearchParams(window.location.search).get("country");
     if (param && (COUNTRY_SLUGS as string[]).includes(param)) {
       setCountry(param as CountrySlug);
+      setPeriod(periodsOf(param as CountrySlug)[0].id);
     }
     setShared(readSharedRequest());
   }, []);
 
   const hasKey = !!keyState.key;
   const info = COUNTRY_INFO[country];
+  const examples = EXAMPLES[country];
+  const seasons = seasonsOf(country);
+  const periods = periodsOf(country);
   const hazards = HAZARDS.filter(([id]) => !(country === "nepal" && id === "sea level"));
 
   const openPanel = (msg?: string) => {
@@ -156,13 +203,13 @@ export default function AskClient() {
       : mode === "compare" ? { places: [place, placeB], from_year: fromYear, to_year: toYear, hazard: null }
       : mode === "rank" ? { region: region || null, country, hazard, rank_by: rankBy, order: "highest", limit: null,
           year: null, season: null, month: null, from_year: null, to_year: null, last_years: null,
-          ...RANK_PERIODS.find((p) => p.id === period)!.slots }
+          ...periods.find((p) => p.id === period)!.slots }
       : { place, hazard, season: null, from_year: null, to_year: null };
     const hz = HAZARDS.find(([id]) => id === hazard)![1];
     const label =
-      mode === "snapshot" ? `Snapshot: ${place}, ${year}${season ? `, ${SEASONS.find(([v]) => v === season)![1]}` : ""}`
+      mode === "snapshot" ? `Snapshot: ${place}, ${year}${season ? `, ${seasons.find(([v]) => v === season)![1]}` : ""}`
       : mode === "compare" ? `Compare: ${place} vs ${placeB}, ${fromYear}–${toYear}`
-      : mode === "rank" ? `Ranking: ${hz} ${region ? `in ${region}` : `across ${info.name}`}, ${RANK_PERIODS.find((p) => p.id === period)!.label}`
+      : mode === "rank" ? `Ranking: ${hz} ${region ? `in ${region}` : `across ${info.name}`}, ${periods.find((p) => p.id === period)!.label}`
       : `Trend: ${hz} in ${place}`;
     void run({ country, category: mode, slots }, label);
   };
@@ -193,7 +240,7 @@ export default function AskClient() {
       {shared && (
         <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-accent/40 bg-accent/5 p-4 text-sm" role="status">
           <span>A shared question was loaded: <strong>{shared.question ?? `${shared.category} report`}</strong>.</span>
-          <button type="button" className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-white" onClick={() => { setCountry(shared.country); void run(shared, shared.question ?? `${shared.category} report`); setShared(null); }}>Run it</button>
+          <button type="button" className="min-h-11 rounded-xl bg-accent px-4 font-semibold text-white" onClick={() => { chooseCountry(shared.country); void run(shared, shared.question ?? `${shared.category} report`); setShared(null); }}>Run it</button>
         </div>
       )}
 
@@ -203,7 +250,7 @@ export default function AskClient() {
           <span className="mr-auto text-lg font-semibold">Climate <strong className="font-extrabold text-accent">IQ</strong> Agent</span>
           <div role="group" aria-label="Country" className="order-last flex w-full flex-wrap gap-1.5 sm:order-none sm:w-auto">
             {COUNTRY_SLUGS.map((c) => (
-              <button key={c} type="button" aria-pressed={country === c} onClick={() => setCountry(c)}
+              <button key={c} type="button" aria-pressed={country === c} onClick={() => chooseCountry(c)}
                 className={`min-h-11 rounded-full px-3 text-sm ${country === c ? "bg-accent font-semibold text-white" : "bg-surface-muted text-foreground/80"}`}>
                 {COUNTRY_INFO[c].name}
               </button>
@@ -222,7 +269,7 @@ export default function AskClient() {
         <div role="group" aria-label="Country" className="flex flex-wrap items-center justify-center gap-2">
           <span className="mr-1 text-sm text-foreground/60">Country</span>
           {COUNTRY_SLUGS.map((c) => (
-            <button key={c} type="button" aria-pressed={country === c} onClick={() => setCountry(c)}
+            <button key={c} type="button" aria-pressed={country === c} onClick={() => chooseCountry(c)}
               className={`min-h-11 rounded-full px-4 text-sm ${country === c ? "bg-accent font-semibold text-white" : "bg-surface-muted text-foreground/80"}`}>
               {COUNTRY_INFO[c].name}
             </button>
@@ -239,7 +286,7 @@ export default function AskClient() {
           <p className="font-semibold">Here are some things to try:</p>
           <ul className="grid gap-2 sm:grid-cols-2">
             {CARDS.map((c) => {
-              const q = c.example.replace(/[“”]/g, "");
+              const q = examples[c.mode];
               return (
                 <li key={c.mode}>
                   <button type="button" disabled={busy} onClick={() => askFree(q)}
@@ -307,7 +354,7 @@ export default function AskClient() {
           onSubmit={(e) => { e.preventDefault(); const q = question.trim(); if (q) { askFree(q); setQuestion(""); } }}>
           <label htmlFor="ask" className="sr-only">Your question</label>
           <input id="ask" type="text" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={500}
-            placeholder={thread.length ? "Ask a follow-up, e.g. now just the monsoon months" : `e.g. How was 2024 for ${info.example}?`}
+            placeholder={thread.length ? `Ask a follow-up, e.g. ${examples.followUp}` : `e.g. How was 2024 for ${info.example}?`}
             className="min-h-12 min-w-0 flex-1 rounded-xl border border-foreground/20 bg-surface px-4 text-[15px]" />
           <button type="submit" disabled={busy || !question.trim()} className="min-h-12 rounded-xl bg-accent px-6 font-semibold text-white disabled:opacity-50">
             {busy ? "Working…" : "Ask"}
@@ -331,7 +378,7 @@ export default function AskClient() {
               </span>
               <span className="text-lg font-semibold">{c.title}</span>
               <span className="text-sm text-foreground/70">{c.blurb}</span>
-              <span className="rounded-lg bg-surface-muted px-2.5 py-2 text-sm">{c.example}</span>
+              <span className="rounded-lg bg-surface-muted px-2.5 py-2 text-sm">“{examples[c.mode]}”</span>
             </button>
           ))}
         </div>
@@ -342,22 +389,22 @@ export default function AskClient() {
             {mode === "snapshot" && (<>
               <Field id="sn-place" label={`${info.childLabel} or ${info.topLabel.toLowerCase()}`}><input id="sn-place" className={field} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={`e.g. ${info.example}`} /></Field>
               <Field id="sn-year" label="Year"><select id="sn-year" className={field} value={year} onChange={(e) => setYear(+e.target.value)}>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></Field>
-              <Field id="sn-season" label="Period"><select id="sn-season" className={field} value={season} onChange={(e) => setSeason(e.target.value)}>{SEASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
+              <Field id="sn-season" label="Period"><select id="sn-season" className={field} value={season} onChange={(e) => setSeason(e.target.value)}>{seasons.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Field>
             </>)}
             {mode === "compare" && (<>
-              <Field id="cmp-a" label="First place"><input id="cmp-a" className={field} value={place} onChange={(e) => setPlace(e.target.value)} placeholder="e.g. Chennai" /></Field>
-              <Field id="cmp-b" label="Second place"><input id="cmp-b" className={field} value={placeB} onChange={(e) => setPlaceB(e.target.value)} placeholder="e.g. Hyderabad" /></Field>
+              <Field id="cmp-a" label="First place"><input id="cmp-a" className={field} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={`e.g. ${examples.pair[0]}`} /></Field>
+              <Field id="cmp-b" label="Second place"><input id="cmp-b" className={field} value={placeB} onChange={(e) => setPlaceB(e.target.value)} placeholder={`e.g. ${examples.pair[1]}`} /></Field>
               <Field id="cmp-from" label="From"><select id="cmp-from" className={field} value={fromYear} onChange={(e) => setFromYear(+e.target.value)}>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></Field>
               <Field id="cmp-to" label="To"><select id="cmp-to" className={field} value={toYear} onChange={(e) => setToYear(+e.target.value)}>{YEARS.map((y) => <option key={y}>{y}</option>)}</select></Field>
             </>)}
             {mode === "rank" && (<>
-              <Field id="rk-region" label="Within"><input id="rk-region" className={field} value={region} onChange={(e) => setRegion(e.target.value)} placeholder={`All ${info.name}, or a ${info.topLabel.toLowerCase()}`} /></Field>
+              <Field id="rk-region" label="Within"><input id="rk-region" className={field} value={region} onChange={(e) => setRegion(e.target.value)} placeholder={`All ${info.name}, or e.g. ${examples.region}`} /></Field>
               <Field id="rk-hazard" label="Hazard"><select id="rk-hazard" className={field} value={hazard} onChange={(e) => setHazard(e.target.value)}>{hazards.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></Field>
-              <Field id="rk-period" label="Period"><select id="rk-period" className={field} value={period} onChange={(e) => setPeriod(e.target.value)}>{RANK_PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
+              <Field id="rk-period" label="Period"><select id="rk-period" className={field} value={period} onChange={(e) => setPeriod(e.target.value)}>{periods.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
               <Field id="rk-by" label="Rank by"><select id="rk-by" className={field} value={rankBy} onChange={(e) => setRankBy(e.target.value as typeof rankBy)}><option value="value">Most extreme</option><option value="worsening">Fastest worsening</option></select></Field>
             </>)}
             {mode === "trend" && (<>
-              <Field id="tr-place" label="Place"><input id="tr-place" className={field} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={`e.g. ${info.example}`} /></Field>
+              <Field id="tr-place" label="Place"><input id="tr-place" className={field} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={`e.g. ${examples.trendPlace}`} /></Field>
               <Field id="tr-hazard" label="Hazard"><select id="tr-hazard" className={field} value={hazard} onChange={(e) => setHazard(e.target.value)}>{hazards.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select></Field>
             </>)}
             <button type="submit" disabled={busy || !guidedReady} className="min-h-11 rounded-xl bg-accent px-5 text-[15px] font-semibold text-white disabled:opacity-50">

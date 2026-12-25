@@ -117,7 +117,7 @@ HAZARD_SLOT = {"type": ["string", "null"], "enum": HAZARD_CHOICES + [None],
                               "null if no hazard is named (means the overall index)"}
 SEASON_SLOT = {"type": ["string", "null"], "enum": list(SEASONS) + [None],
                "description": "ONLY if the user names a season (monsoon=Jun-Sep, summer=Mar-May, post_monsoon=Oct-Nov, "
-                              "winter=Dec-Feb). Otherwise null. Never guess it from the hazard."}
+                              "winter=Dec-Feb; for the UK spring=Mar-May, uk_summer=Jun-Aug, autumn=Sep-Nov). Otherwise null. Never guess it from the hazard."}
 GRANULARITY_SLOT = {"type": ["string", "null"], "enum": ["month", "year", None],
                     "description": "null or 'month' by default (monthly plots). Set 'year' ONLY when the user "
                                    "specifically asks for yearly or annual plots/bars."}

@@ -34,7 +34,6 @@ CHAT_SCOPE = ("snapshot", "compare", "rank", "trend")
 OUT_OF_SCOPE = ("I can look into four kinds of questions about the Actuaries Climate Index for India, the UK and Nepal: "
                 "a snapshot of one place in a year or season, a comparison of two places, a ranking of districts, "
                 "and a trend at one place.")
-EXAMPLES = EXAMPLE_QUESTIONS
 _TEAM_Q = re.compile(
     r"\b(who\s+(built|created|made|developed|designed)|team\s+(behind|that\s+built|who\s+built)|"
     r"built\s+by|created\s+by|authors?|creators?|contributors?|developers?)\b",
@@ -67,7 +66,7 @@ async def _team_report(country: str, question: str, emit: Callable[[str], None])
         "request": {"country": country, "question": question, "category": None, "slots": None},
         "headline": body,
         "sections": [{"kind": "text", "title": "", "body": body}],
-        "followups": list(EXAMPLE_QUESTIONS[:3]),
+        "followups": EXAMPLE_QUESTIONS[country][:3],
         "notes": [],
         "method": method(country),
         "trace": ctx.trace,
@@ -111,7 +110,7 @@ async def run_ask(body: dict, key: str | None, emit: Callable[[str], None]) -> d
                 ctx.step("classify", {"model": config.ROUTER_MODEL},
                          f"in scope {c['related']:.0%}; {c['category']} ({c['confidence']:.0%} sure)")
                 if c["related"] < config.RELATED_MIN or c["category"] not in CHAT_SCOPE:
-                    raise Clarify(OUT_OF_SCOPE + " Try one of these:", [{"label": q, "question": q} for q in EXAMPLES])
+                    raise Clarify(OUT_OF_SCOPE + " Try one of these:", [{"label": q, "question": q} for q in EXAMPLE_QUESTIONS[country]])
                 if c["confidence"] < config.CATEGORY_MIN:
                     top = [p["value"] for p in c["probabilities"][:2]]
                     raise Clarify("What kind of answer would help most?",

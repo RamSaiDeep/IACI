@@ -49,8 +49,15 @@ COMPOSITE_FORMULA = {
 
 # One example per starting point on the Ask page (Snapshot, Compare, Ranking, Trend); shown when a
 # question is out of scope. Keep in step with CARDS in frontend/src/components/ask/AskClient.tsx.
-EXAMPLE_QUESTIONS = ["How was 2024 for Mumbai?", "Chennai vs Kolkata, 2015–2025",
-                     "Worst drought districts in Rajasthan", "Is heat increasing in Delhi?"]
+# Keep in step with EXAMPLES in frontend/src/components/ask/AskClient.tsx.
+EXAMPLE_QUESTIONS = {
+    "india": ["How was 2024 for Mumbai?", "Chennai vs Kolkata, 2015–2025",
+              "Worst drought districts in Rajasthan", "Is heat increasing in Delhi?"],
+    "uk": ["How was 2024 for Kent?", "Cornwall vs Norfolk, 2015–2025",
+           "Worst drought counties in England", "Is heat increasing in Cornwall?"],
+    "nepal": ["How was 2024 for Kathmandu?", "Kathmandu vs Kaski, 2015–2025",
+              "Worst drought districts in Karnali", "Is heat increasing in Chitwan?"],
+}
 
 STANDARD_CAVEATS = [
     "Scores show how unusual conditions were compared with what is normal for that place and time of year "
@@ -65,6 +72,10 @@ SEASONS = {
     "summer": {"months": [(0, 3), (0, 4), (0, 5)], "label": "Summer / pre-monsoon (Mar–May)"},
     "post_monsoon": {"months": [(0, 10), (0, 11)], "label": "Post-monsoon (Oct–Nov)"},
     "winter": {"months": [(-1, 12), (0, 1), (0, 2)], "label": "Winter (Dec–Feb)"},
+    # UK only: its summer is June to August, not the pre-monsoon months.
+    "spring": {"months": [(0, 3), (0, 4), (0, 5)], "label": "Spring (Mar–May)"},
+    "uk_summer": {"months": [(0, 6), (0, 7), (0, 8)], "label": "Summer (Jun–Aug)"},
+    "autumn": {"months": [(0, 9), (0, 10), (0, 11)], "label": "Autumn (Sep–Nov)"},
 }
 
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June",

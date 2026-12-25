@@ -216,7 +216,7 @@ def _clarify(args: dict, ctx: ToolContext, usage: Usage) -> dict:
 
 def _out_of_scope(reason: str | None, ctx: ToolContext, usage: Usage) -> dict:
     msg = (f"{reason.strip()} " if reason else "") + OUT_OF_SCOPE_TEXT
-    return {"kind": "out_of_scope", "message": msg, "options": [{"label": q, "question": q} for q in EXAMPLE_QUESTIONS],
+    return {"kind": "out_of_scope", "message": msg, "options": [{"label": q, "question": q} for q in EXAMPLE_QUESTIONS[ctx.country]],
             "trace": ctx.trace, "usage": usage.card()}
 
 

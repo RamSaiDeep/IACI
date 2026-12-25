@@ -40,7 +40,8 @@ PERIOD = {
         "year": {"type": "integer", "description": "A single year, e.g. 2024."},
         "season": {"type": "string", "enum": list(SEASONS),
                    "description": "monsoon = Jun–Sep, summer = Mar–May, post_monsoon = Oct–Nov, winter = Dec–Feb "
-                                  "(winter 2024 = Dec 2023–Feb 2024). Only if the visitor names a season."},
+                                  "(winter 2024 = Dec 2023–Feb 2024). UK places instead use spring = Mar–May, uk_summer = Jun–Aug, "
+                                  "autumn = Sep–Nov, winter. Only if the visitor names a season."},
         "month": {"type": "integer", "minimum": 1, "maximum": 12, "description": "A single month, 1 = January."},
         "from_year": {"type": "integer", "description": "First year of a range, e.g. 2015."},
         "to_year": {"type": "integer", "description": "Last year of a range, e.g. 2025."},

@@ -204,3 +204,20 @@ def test_the_uk_short_code_is_never_shown():
     assert label_of("COMPOSITE", "uk") == "Overall index"
     assert label_of("COMPOSITE", "india") == "Overall index (IACI)"
     assert method("uk")["index"] == "SSSIA Actuaries Climate Index for UK"
+
+
+def test_uk_seasons_follow_the_uk_calendar():
+    from ask_api.compute import window
+    summer = resolve_period("uk", year=2022, season="summer")
+    assert summer["label"] == "Summer (Jun–Aug) 2022"
+    assert [m for _, m in window(summer["period"]["season"])[0]] == [6, 7, 8]
+    assert resolve_period("india", year=2022, season="summer")["label"].startswith("Summer / pre-monsoon")
+    assert resolve_period("india", year=2022, season="autumn")["status"] == "error"
+
+
+def test_every_country_has_its_own_example_questions():
+    from ask_api.labels import COUNTRY_INFO, EXAMPLE_QUESTIONS
+    assert set(EXAMPLE_QUESTIONS) == set(COUNTRY_INFO)
+    for country, name in (("uk", "Kent"), ("uk", "Cornwall"), ("uk", "Norfolk"), ("uk", "England"), ("nepal", "Kathmandu"),
+                          ("nepal", "Kaski"), ("nepal", "Karnali"), ("nepal", "Chitwan"), ("nepal", "Morang")):
+        assert asyncio.run(find_place(None, name, country))["status"] == "found", name

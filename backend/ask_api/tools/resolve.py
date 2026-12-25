@@ -62,7 +62,8 @@ def _hazards(status: str, codes: list[str], country: str | None, note: str | Non
 # ---------------------------------------------------------------- periods
 
 RELATIVE = ("this_year", "last_year", "last_complete_year", "latest_month")
-SEASONS_BY_COUNTRY = {"india": set(SEASONS), "nepal": set(SEASONS), "uk": {"summer", "winter"}}
+SEASONS_BY_COUNTRY = {**dict.fromkeys(("india", "nepal"), {"monsoon", "summer", "post_monsoon", "winter"}),
+                      "uk": {"spring", "uk_summer", "autumn", "winter"}}
 
 
 def resolve_period(country: str, year: int | None = None, season: str | None = None, month: int | None = None,
@@ -86,6 +87,8 @@ def resolve_period(country: str, year: int | None = None, season: str | None = N
             year, month = last_year, last_month
         else:
             year = {"this_year": last_year, "last_year": last_year - 1, "last_complete_year": last_full}[relative]
+    if country == "uk" and season == "summer":
+        season = "uk_summer"
     if season and season not in SEASONS_BY_COUNTRY.get(country, set()):
         return _period_error(f"{SEASONS.get(season, {}).get('label', season)} is not used for {COUNTRY_INFO[country]['name']}.")
     if month is not None and not 1 <= month <= 12:
