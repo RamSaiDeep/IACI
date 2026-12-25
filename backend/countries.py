@@ -130,7 +130,7 @@ COUNTRIES = {
         "store_prefix": "ukaci",      # ukaci_<level>.zarr
         "index_code": "UKACI",
         "index_variable": "UKACI",
-        "index_name": "UK Actuaries Climate Index",
+        "index_name": "SSSIA Actuaries Climate Index for UK",
         # SS (sea level) is present for regions that touch the coast, which is
         # most of them, and null for inland ones. As for India, the composite
         # is the six-component equation of Section 10.3 where SS exists and

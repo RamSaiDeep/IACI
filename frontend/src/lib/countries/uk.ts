@@ -17,7 +17,7 @@ export const COUNTRY: CountryConfig = {
   slug: "uk",
   name: "United Kingdom",
   indexCode: "UKACI",
-  indexName: "UK Actuaries Climate Index",
+  indexName: "SSSIA Actuaries Climate Index for UK",
 
   // Six components. SS (sea level) exists only for regions that touch the
   // coast; inland regions carry null for it and show "No Data", and their

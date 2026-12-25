@@ -80,7 +80,7 @@
       "notes": ["Nepal is landlocked, so sea level is not part of its index. It is not recorded as zero (which would mean normal) or as missing; it simply does not apply, and the five-hazard formula is used everywhere, as it is for India's inland regions."]
     },
     "uk": {
-      "index": "UK Actuaries Climate Index",
+      "index": "SSSIA Actuaries Climate Index for UK",
       "status": "Version 1.0",
       "levels": "The United Kingdom, its four nations, and counties (Office for National Statistics 'Counties and Unitary Authorities': English counties and unitary authorities, Scottish council areas, Welsh principal areas and Northern Ireland's 11 council areas).",
       "components": ["heat", "cold", "rainfall", "wind", "drought", "sea_level"],

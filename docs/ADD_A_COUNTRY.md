@@ -6,7 +6,7 @@ worked-example: United Kingdom (UKACI)
 
 # Adding a country to the ACI website
 
-This guide shows how to put a country's climate index on the website. The worked example is the **UK Actuaries Climate Index (UKACI)**.
+This guide shows how to put a country's climate index on the website. The worked example is the **SSSIA Actuaries Climate Index for UK (UKACI)**.
 
 The guide has three parts:
 
@@ -257,7 +257,7 @@ Open `backend/countries.py` (`Ctrl+P`, then type the file name). Scroll to the e
         "store_prefix": "ukaci",      # the pipeline writes ukaci_country.zarr and ukaci_county_ua.zarr
         "index_code": "UKACI",
         "index_variable": "UKACI",    # array name inside the stores
-        "index_name": "UK Actuaries Climate Index",
+        "index_name": "SSSIA Actuaries Climate Index for UK",
         "fields": ["UKACI", "DS", "PS", "SS", "T10S", "T90S", "W"],
         "levels": [
             {"id": "country", "label": "United Kingdom", "plural": "Country"},
@@ -370,8 +370,8 @@ For the UK it is already correct. For a future country, this is the only line yo
   uk: {
     home: "/uk",
     brandMobile: "UKACI v1",
-    brandDesktop: "UK Actuaries Climate Index v1",
-    subtitle: "UK Actuaries Climate Index (UKACI)",
+    brandDesktop: "SSSIA Actuaries Climate Index for UK v1",
+    subtitle: "SSSIA Actuaries Climate Index for UK (UKACI)",
     nav: countryNav("uk"),
   },
 ```
