@@ -25,7 +25,7 @@ from .categories import CATEGORIES, LABELS
 from .categories.common import Clarify, Ctx, UserError
 from .errors import AskError
 from .grounding import allowed_numbers, strip_attribution, strip_ungrounded, ungrounded
-from .labels import BASELINE, COUNTRY_INFO, COUNTRY_SLUGS, DATA_SOURCE, EXAMPLE_QUESTIONS, STANDARD_CAVEATS
+from .labels import BASELINE, COUNTRY_INFO, COUNTRY_SLUGS, DATA_SOURCE, EXAMPLE_QUESTIONS, STANDARD_CAVEATS, with_code
 from .router import WAIT_NOTICE, Usage, classify, extract
 from .writer import Writer
 
@@ -81,7 +81,7 @@ async def _team_report(country: str, question: str, emit: Callable[[str], None])
 
 def method(country: str) -> dict:
     i = COUNTRY_INFO[country]
-    return {"baseline": BASELINE, "version": i["version"], "source": DATA_SOURCE, "index": f"{i['index_name']} ({i['index_code']})"}
+    return {"baseline": BASELINE, "version": i["version"], "source": DATA_SOURCE, "index": with_code(i['index_name'], country)}
 
 
 async def run_ask(body: dict, key: str | None, emit: Callable[[str], None]) -> dict:

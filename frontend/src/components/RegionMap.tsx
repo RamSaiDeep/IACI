@@ -207,7 +207,7 @@ export default function RegionMap({
           preserveAspectRatio="xMidYMid meet"
           className="w-full h-full max-w-full max-h-full select-none p-1 sm:p-2"
           role="img"
-          aria-label={`${levelLabel} shaded by ${variable}`}
+          aria-label={`${levelLabel} shaded by ${indicator(variable).name}`}
         >
           <g>
             {paths.map(({ feature, d, key }) => {

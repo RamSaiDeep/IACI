@@ -12,7 +12,7 @@ from functools import lru_cache
 
 from .config import GEO_ROOT
 from .data import Place, get_place, load_country, norm
-from .labels import COMPONENT_LABEL, COUNTRY_INFO, MONTH_NAMES, SEASONS
+from .labels import COMPONENT_LABEL, COUNTRY_INFO, MONTH_NAMES, SEASONS, with_code
 from .stats import mean, rank_highest, sen_mann_kendall
 
 YEAR = [(0, m) for m in range(1, 13)]
@@ -33,7 +33,7 @@ def components_of(p: Place) -> list[str]:
 
 def label_of(comp: str, country: str | None = None) -> str:
     if comp == "COMPOSITE":
-        return f"Overall index ({COUNTRY_INFO[country]['index_code']})" if country else "Overall index"
+        return with_code("Overall index", country) if country else "Overall index"
     return COMPONENT_LABEL[comp]
 
 

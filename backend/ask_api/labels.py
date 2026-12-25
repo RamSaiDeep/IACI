@@ -25,6 +25,8 @@ HAZARD_TO_CODE = {
 }
 HAZARD_CHOICES = ["composite", "heat", "cold", "rainfall", "wind", "drought", "sea level"]
 
+HIDDEN_CODES = {"UKACI"}  # still the data key, but never shown to visitors
+
 COUNTRY_INFO = {
     "india": dict(name="India", index_code="IACI", index_name="Indian Actuaries Climate Index", version="Version 1.0",
                   top_id="state", top_label="State", child_id="district", child_label="District",
@@ -140,3 +142,9 @@ HELP_TOPICS = {
              "India: 36 states and union territories and their districts. UK: 4 nations and their counties and "
              "unitary authorities. Nepal: 7 provinces and 77 districts. Monthly values from 1991."),
 }
+
+
+def with_code(name: str, country: str) -> str:
+    """"Overall index (IACI)", or just "Overall index" where the short code is hidden."""
+    code = COUNTRY_INFO[country]["index_code"]
+    return name if code in HIDDEN_CODES else f"{name} ({code})"

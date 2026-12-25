@@ -53,9 +53,9 @@ const PORTALS: Record<string, Portal> = {
   },
   uk: {
     home: "/uk",
-    brandMobile: "UKACI v1",
+    brandMobile: "Climate Index for UK v1",
     brandDesktop: "SSSIA Actuaries Climate Index for UK v1",
-    subtitle: "SSSIA Actuaries Climate Index for UK (UKACI)",
+    subtitle: "SSSIA Actuaries Climate Index for UK",
     nav: countryNav("uk"),
   },
 };

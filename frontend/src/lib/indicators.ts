@@ -113,14 +113,14 @@ export const NEPAL_COMPONENTS = NEPAL_INDICATORS.filter((i) => i.id !== "NACI");
 const ALL_INDICATORS = [...INDICATORS, NACI_INDICATOR];
 
 /**
- * A composite indicator for any country, built from its index code. Used for
- * countries added through `lib/countries/` so they need no entry above.
+ * A composite indicator for any country, for countries added through `lib/countries/`,
+ * so they need no entry above. The code is only the data key: visitors never see it.
  */
 export function compositeIndicator(code: string, indexName: string): Indicator {
   return {
     id: code as Field,
-    name: `${code} Composite`,
-    short: code,
+    name: "Composite Index",
+    short: "Composite",
     desc: indexName,
     accent: "#f26a21",
   };
@@ -131,7 +131,7 @@ export function indicator(id: Field): Indicator {
   if (known) return known;
   // An unlisted composite (e.g. UKACI): describe it generically rather than
   // falling back to India's IACI label.
-  if (id.endsWith("ACI")) return compositeIndicator(id, `${id} composite index`);
+  if (id.endsWith("ACI")) return compositeIndicator(id, "Composite index");
   return INDICATORS[0];
 }
 

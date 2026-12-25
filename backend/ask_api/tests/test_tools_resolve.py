@@ -196,3 +196,11 @@ def test_name_with_state_after_a_comma(fake_bharatlas):
 def test_kutch_is_an_alias_of_kachchh(fake_bharatlas):
     r = find("Kutch")
     assert r["status"] == "found" and r["place"]["id"] == "india/district/GUJARAT/KACHCHH" and r["how"] == "alias"
+
+
+def test_the_uk_short_code_is_never_shown():
+    from ask_api.compute import label_of
+    from ask_api.pipeline import method
+    assert label_of("COMPOSITE", "uk") == "Overall index"
+    assert label_of("COMPOSITE", "india") == "Overall index (IACI)"
+    assert method("uk")["index"] == "SSSIA Actuaries Climate Index for UK"

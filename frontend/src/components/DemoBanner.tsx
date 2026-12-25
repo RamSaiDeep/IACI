@@ -19,7 +19,7 @@ export default function DemoBanner({ country }: { country: CountryConfig }) {
   if (!demo) return null;
   return (
     <div className="w-full bg-amber-400 text-amber-950 text-center text-xs font-bold tracking-wider uppercase px-4 py-2">
-      Demo data: these numbers are random placeholders, not the {country.indexCode}. Do not
+      Demo data: these numbers are random placeholders, not the {country.indexName}. Do not
       publish.
     </div>
   );

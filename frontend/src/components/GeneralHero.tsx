@@ -173,7 +173,7 @@ export default function GeneralHero() {
                   United Kingdom
                 </h3>
                 <span className="text-xs font-bold uppercase tracking-wider text-accent">
-                  SSSIA Actuaries Climate Index for UK (UKACI)
+                  SSSIA Actuaries Climate Index for UK
                 </span>
               </div>
 

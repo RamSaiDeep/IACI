@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from ..compute import components_of, label_of
 from ..data import get_place, load_country
-from ..labels import COMPONENT_LABEL, COUNTRY_INFO, HAZARD_TO_CODE, MONTH_NAMES, SEASONS
+from ..labels import COMPONENT_LABEL, COUNTRY_INFO, HAZARD_TO_CODE, MONTH_NAMES, SEASONS, with_code
 
 # ---------------------------------------------------------------- hazards
 
@@ -149,7 +149,7 @@ def data_coverage(place_id: str) -> dict:
         formula = (f"{'Landlocked' if p.country == 'nepal' else 'Inland'}: the average of {len(land)} hazards; "
                    "sea level does not apply here.")
     return {"status": "ok", "place": {**p.ref(), "coastal": p.coastal},
-            "index": f"{info['index_name']} ({info['index_code']}), {info['version']}",
+            "index": f"{with_code(info['index_name'], p.country)}, {info['version']}",
             "hazards": [{"code": c, "label": COMPONENT_LABEL[c]} for c in comps],
             "has_overall_index": bool(index_vals), "formula": formula,
             "first_month": f"{MONTH_NAMES[p.periods[0] % 100 - 1]} {p.periods[0] // 100}",

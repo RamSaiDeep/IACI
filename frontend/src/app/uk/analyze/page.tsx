@@ -279,7 +279,9 @@ export default function CountryAnalyzePage() {
                       <td className="py-3 px-3">
                         <div className={`font-bold text-xs ${isComposite ? "text-accent" : "text-foreground"}`}>
                           {row.name}
-                          <span className="text-foreground/40 ml-1.5 font-semibold">{row.short}</span>
+                          {!isComposite && (
+                            <span className="text-foreground/40 ml-1.5 font-semibold">{row.short}</span>
+                          )}
                         </div>
                         <div className="text-[9.5px] text-foreground/50">{row.desc}</div>
                       </td>

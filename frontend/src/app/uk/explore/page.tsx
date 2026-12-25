@@ -326,7 +326,7 @@ export default function CountryExplorePage() {
                 <div className="flex-1 flex flex-col gap-2.5 justify-between animate-rise min-h-0">
                   <CompositeValue
                     value={activeValues[COUNTRY.indexCode]}
-                    label={`${COUNTRY.indexCode} Composite`}
+                    label={INDICATORS[0].name}
                   />
                   <div className="flex flex-col gap-1.5 min-h-0">
                     <div className="flex justify-between items-center border-b border-foreground/8 pb-1">
